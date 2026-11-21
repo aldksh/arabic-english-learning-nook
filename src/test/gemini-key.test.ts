@@ -18,3 +18,15 @@ describe("Gemini key handling", () => {
     expect(picked).not.toContain("gemini-2.5-flash-preview-tts");
   });
 });
+
+describe("keys pasted from phones and Arabic keyboards", () => {
+  it("removes invisible direction marks and non-breaking spaces", () => {
+    expect(cleanKey("\u200FAIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q\u00A0")).toBe("AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q");
+  });
+  it("converts full-width letters and Arabic-Indic digits to plain characters", () => {
+    expect(cleanKey("ＡＩｚａ١٢٣")).toBe("AIza123");
+  });
+  it("accepts keys in newer formats that contain dots", () => {
+    expect(isPlausibleKey("AQ.Ab8RN6KzExampleExampleExample")).toBe(true);
+  });
+});

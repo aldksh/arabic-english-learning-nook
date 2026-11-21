@@ -68,13 +68,22 @@ export const keyStore = {
   },
 };
 
-/** Removes spaces, line breaks and quotes that often sneak in when a key is copied on a phone. */
+/**
+ * Cleans a pasted key: phones and Arabic keyboards often add spaces, line breaks, quotes,
+ * invisible direction marks, full-width letters or Arabic-Indic digits. Keys are plain ASCII.
+ */
 export function cleanKey(k: string) {
-  return k.replace(/[\s"'`\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "");
+  return k
+    .normalize("NFKC")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[^\x21-\x7e]/g, "")
+    .replace(/["'`]/g, "");
 }
 
+/** Only rejects text far too short to be a key; Google's own check decides the rest. */
 export function isPlausibleKey(k: string) {
-  return /^[\x21-\x7e]{20,200}$/.test(cleanKey(k));
+  return cleanKey(k).length >= 20;
 }
 
 function snapshot() {
