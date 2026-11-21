@@ -10,33 +10,141 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExplainRouteImport } from './routes/explain'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as PlanRouteImport } from './routes/plan'
+import { Route as QuestionsRouteImport } from './routes/questions'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SimilarRouteImport } from './routes/similar'
+import { Route as DocDocIdRouteImport } from './routes/doc.$docId'
+import { Route as QuizQuizIdRouteImport } from './routes/quiz.$quizId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExplainRoute = ExplainRouteImport.update({
+  id: '/explain',
+  path: '/explain',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuestionsRoute = QuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SimilarRoute = SimilarRouteImport.update({
+  id: '/similar',
+  path: '/similar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocDocIdRoute = DocDocIdRouteImport.update({
+  id: '/doc/$docId',
+  path: '/doc/$docId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizQuizIdRoute = QuizQuizIdRouteImport.update({
+  id: '/quiz/$quizId',
+  path: '/quiz/$quizId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/explain': typeof ExplainRoute
+  '/library': typeof LibraryRoute
+  '/plan': typeof PlanRoute
+  '/questions': typeof QuestionsRoute
+  '/settings': typeof SettingsRoute
+  '/similar': typeof SimilarRoute
+  '/doc/$docId': typeof DocDocIdRoute
+  '/quiz/$quizId': typeof QuizQuizIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/explain': typeof ExplainRoute
+  '/library': typeof LibraryRoute
+  '/plan': typeof PlanRoute
+  '/questions': typeof QuestionsRoute
+  '/settings': typeof SettingsRoute
+  '/similar': typeof SimilarRoute
+  '/doc/$docId': typeof DocDocIdRoute
+  '/quiz/$quizId': typeof QuizQuizIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/explain': typeof ExplainRoute
+  '/library': typeof LibraryRoute
+  '/plan': typeof PlanRoute
+  '/questions': typeof QuestionsRoute
+  '/settings': typeof SettingsRoute
+  '/similar': typeof SimilarRoute
+  '/doc/$docId': typeof DocDocIdRoute
+  '/quiz/$quizId': typeof QuizQuizIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/explain'
+    | '/library'
+    | '/plan'
+    | '/questions'
+    | '/settings'
+    | '/similar'
+    | '/doc/$docId'
+    | '/quiz/$quizId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/explain'
+    | '/library'
+    | '/plan'
+    | '/questions'
+    | '/settings'
+    | '/similar'
+    | '/doc/$docId'
+    | '/quiz/$quizId'
+  id:
+    | '__root__'
+    | '/'
+    | '/explain'
+    | '/library'
+    | '/plan'
+    | '/questions'
+    | '/settings'
+    | '/similar'
+    | '/doc/$docId'
+    | '/quiz/$quizId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ExplainRoute: typeof ExplainRoute
+  LibraryRoute: typeof LibraryRoute
+  PlanRoute: typeof PlanRoute
+  QuestionsRoute: typeof QuestionsRoute
+  SettingsRoute: typeof SettingsRoute
+  SimilarRoute: typeof SimilarRoute
+  DocDocIdRoute: typeof DocDocIdRoute
+  QuizQuizIdRoute: typeof QuizQuizIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +156,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/explain': {
+      id: '/explain'
+      path: '/explain'
+      fullPath: '/explain'
+      preLoaderRoute: typeof ExplainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/questions': {
+      id: '/questions'
+      path: '/questions'
+      fullPath: '/questions'
+      preLoaderRoute: typeof QuestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/similar': {
+      id: '/similar'
+      path: '/similar'
+      fullPath: '/similar'
+      preLoaderRoute: typeof SimilarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/doc/$docId': {
+      id: '/doc/$docId'
+      path: '/doc/$docId'
+      fullPath: '/doc/$docId'
+      preLoaderRoute: typeof DocDocIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz/$quizId': {
+      id: '/quiz/$quizId'
+      path: '/quiz/$quizId'
+      fullPath: '/quiz/$quizId'
+      preLoaderRoute: typeof QuizQuizIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ExplainRoute: ExplainRoute,
+  LibraryRoute: LibraryRoute,
+  PlanRoute: PlanRoute,
+  QuestionsRoute: QuestionsRoute,
+  SettingsRoute: SettingsRoute,
+  SimilarRoute: SimilarRoute,
+  DocDocIdRoute: DocDocIdRoute,
+  QuizQuizIdRoute: QuizQuizIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

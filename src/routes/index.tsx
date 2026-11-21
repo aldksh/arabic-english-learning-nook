@@ -1,23 +1,179 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Bell, CalendarCheck, ChevronRight, CircleHelp, FileText, Menu, Sparkles, WandSparkles } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { MoreSheet } from "@/components/doctor/BottomNav";
+import { useI18n } from "@/lib/i18n";
+import { useDocs, useSets } from "@/lib/queries";
+import logo from "@/assets/logo.webp";
+import robot from "@/assets/robot.webp";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "The Doctor — Study smarter with AI" },
+      {
+        name: "description",
+        content: "Upload your lecture files and get explanations, practice questions, similar exam questions and study plans.",
+      },
+      { property: "og:title", content: "The Doctor — Study smarter with AI" },
+      {
+        property: "og:description",
+        content: "Turn any study file into a smart study tool: explanations, quizzes and revision plans.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function ProgressRing({ value }: { value: number }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <svg viewBox="0 0 80 80" className="size-20 -rotate-90" aria-hidden>
+      <defs>
+        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="var(--gold)" />
+          <stop offset="100%" stopColor="var(--gold-deep)" />
+        </linearGradient>
+      </defs>
+      <circle cx="40" cy="40" r={r} fill="none" stroke="var(--night-foreground)" strokeOpacity="0.12" strokeWidth="8" />
+      <circle
+        cx="40"
+        cy="40"
+        r={r}
+        fill="none"
+        stroke="url(#ring)"
+        strokeWidth="8"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c * (1 - value / 100)}
+        className="transition-[stroke-dashoffset] duration-1000"
       />
-    </div>
+    </svg>
+  );
+}
+
+function Home() {
+  const { t } = useI18n();
+  const [menu, setMenu] = useState(false);
+  const docs = useDocs().data ?? [];
+  const sets = useSets().data ?? [];
+  const taken = sets.filter((s) => typeof s.lastScore === "number");
+  const pct = taken.length
+    ? Math.round((taken.reduce((a, s) => a + (s.lastScore ?? 0), 0) / taken.length) * 100)
+    : 0;
+
+  const tiles = [
+    { to: "/questions" as const, label: t("tileGenerate"), Icon: CircleHelp, cls: "bg-tile-blue" },
+    { to: "/explain" as const, label: t("tileExplain"), Icon: FileText, cls: "bg-tile-purple" },
+    { to: "/similar" as const, label: t("tileSimilar"), Icon: WandSparkles, cls: "bg-tile-green" },
+    { to: "/plan" as const, label: t("tilePlan"), Icon: CalendarCheck, cls: "bg-tile-orange" },
+  ];
+
+  return (
+    <main className="stars relative px-5 pb-32 pt-5 text-night-foreground">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setMenu(true)}
+          aria-label={t("menu")}
+          className="grid size-11 place-items-center rounded-2xl bg-glass"
+        >
+          <Menu className="size-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => toast(t("notifications"), { description: t("noNotifications") })}
+          aria-label={t("notifications")}
+          className="relative grid size-11 place-items-center rounded-2xl bg-glass"
+        >
+          <Bell className="size-5" />
+          <span className="absolute end-2.5 top-2.5 size-2 rounded-full bg-gold" />
+        </button>
+      </div>
+
+      <div className="-mt-4 flex flex-col items-center text-center">
+        <img src={logo} alt="" width={120} height={120} className="size-28 object-contain drop-shadow-[0_8px_20px_oklch(0.84_0.16_82/0.35)]" />
+        <h1 className="-mt-1 font-display text-4xl font-black text-gold-gradient">{t("appName")}</h1>
+        <p className="mt-1 text-sm font-bold text-night-muted">{t("slogan")}</p>
+      </div>
+
+      <section className="relative mt-5 overflow-hidden rounded-[2rem] border border-night-foreground/10 bg-glass p-5">
+        <div className="pointer-events-none absolute -end-10 -top-10 size-48 rounded-full bg-primary-glow/40 blur-3xl" />
+        <div className="relative flex items-end gap-2">
+          <div className="min-w-0 flex-1 pb-2">
+            <h2 className="font-display text-[1.6rem] font-black leading-[1.15]">
+              {t("heroLine1")}
+              <br />
+              {t("heroLine2")}
+              <br />
+              <span className="text-gold-gradient">{t("heroLine3")}</span>
+            </h2>
+            <p className="mt-2 text-[0.85rem] font-semibold text-night-muted">{t("heroSub")}</p>
+          </div>
+          <img
+            src={robot}
+            alt=""
+            width={160}
+            height={160}
+            className="-mb-2 size-40 shrink-0 animate-float object-contain drop-shadow-[0_12px_30px_oklch(0.6_0.25_290/0.6)]"
+          />
+        </div>
+        <Button asChild variant="hero" size="xl" className="relative mt-4 w-full">
+          <Link to="/library">
+            <Sparkles /> {t("startStudying")}
+          </Link>
+        </Button>
+      </section>
+
+      <div className="mt-5 grid grid-cols-4 gap-2.5">
+        {tiles.map(({ to, label, Icon, cls }, i) => (
+          <Link
+            key={to}
+            to={to}
+            style={{ animationDelay: `${i * 70}ms` }}
+            className={`flex animate-rise flex-col items-center gap-2 rounded-3xl p-3 pb-3.5 text-center shadow-lift transition-transform active:scale-95 ${cls}`}
+          >
+            <span className="grid size-11 place-items-center rounded-2xl bg-night-foreground/20 text-night-foreground">
+              <Icon className="size-6" />
+            </span>
+            <span className="text-[11px] font-extrabold leading-tight text-night-foreground">{label}</span>
+          </Link>
+        ))}
+      </div>
+
+      <section className="mt-5 rounded-[2rem] border border-night-foreground/10 bg-glass p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-black">{t("yourProgress")}</h2>
+          <Link to="/questions" className="flex items-center gap-0.5 text-sm font-bold text-gold">
+            {t("viewDetails")} <ChevronRight className="size-4 rtl:rotate-180" />
+          </Link>
+        </div>
+        <div className="mt-3 flex items-center gap-4">
+          <div className="relative">
+            <ProgressRing value={pct} />
+            <span className="absolute inset-0 grid place-items-center font-display text-lg font-black">{pct}%</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold">{t("studyGoal")}</p>
+            <p className="text-sm text-night-muted">{taken.length ? t("progressGreat") : t("progressStart")}</p>
+            <div className="mt-2 flex gap-3 text-xs font-bold text-night-muted">
+              <span>
+                <b className="text-gold">{docs.length}</b> {t("progressFiles")}
+              </span>
+              <span>
+                <b className="text-gold">{taken.length}</b> {t("progressQuizzes")}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <MoreSheet open={menu} onOpenChange={setMenu} />
+    </main>
   );
 }

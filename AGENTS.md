@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (The Doctor)
+- No backend and no accounts: all study data lives in the browser's IndexedDB (`src/lib/db.ts`), so each device keeps its own private library.
+- AI calls go straight from the browser to the Gemini API with the student's own key kept in localStorage (`src/lib/gemini.ts`); the original app worked this way and the user confirmed it.
+- File text is extracted on-device (`src/lib/extract.ts`), with heavy parsers loaded via dynamic import so SSR never evaluates them; scanned PDFs and images fall back to Gemini OCR.
+- All UI strings come from `src/lib/i18n-dict.ts` (English + Arabic, RTL); add every new string in both languages.
+- Pages share `PageHeader` (night-sky header) + `Panel` (light rounded content sheet) from `src/components/doctor/`.
