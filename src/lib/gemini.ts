@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 
 const KEY_STORE = "doctor.geminiKey";
 const TEST_STORE = "doctor.geminiTest";
+const MODELS_STORE = "doctor.geminiModels";
 const EVT = "doctor-key-change";
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 export const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
@@ -21,6 +22,8 @@ export type GeminiErrorKind =
   | "bad_request"
   | "safety"
   | "no_models"
+  | "api_disabled"
+  | "location"
   | "parse"
   | "unknown";
 
@@ -31,7 +34,7 @@ export class GeminiError extends Error {
 }
 
 type KeyRecord = { key: string; savedAt: number };
-type TestRecord = { ok: boolean; at: number };
+export type TestRecord = { ok: boolean; at: number; kind?: GeminiErrorKind; detail?: string; model?: string };
 
 function read<T>(k: string): T | null {
   if (typeof window === "undefined") return null;
@@ -47,24 +50,31 @@ const notify = () => window.dispatchEvent(new Event(EVT));
 export const keyStore = {
   get: () => read<KeyRecord>(KEY_STORE),
   set(key: string) {
-    window.localStorage.setItem(KEY_STORE, JSON.stringify({ key, savedAt: Date.now() }));
+    window.localStorage.setItem(KEY_STORE, JSON.stringify({ key: cleanKey(key), savedAt: Date.now() }));
     window.localStorage.removeItem(TEST_STORE);
+    window.localStorage.removeItem(MODELS_STORE);
     notify();
   },
   clear() {
     window.localStorage.removeItem(KEY_STORE);
     window.localStorage.removeItem(TEST_STORE);
+    window.localStorage.removeItem(MODELS_STORE);
     notify();
   },
   getTest: () => read<TestRecord>(TEST_STORE),
-  setTest(ok: boolean) {
-    window.localStorage.setItem(TEST_STORE, JSON.stringify({ ok, at: Date.now() }));
+  setTest(rec: Omit<TestRecord, "at">) {
+    window.localStorage.setItem(TEST_STORE, JSON.stringify({ ...rec, at: Date.now() }));
     notify();
   },
 };
 
+/** Removes spaces, line breaks and quotes that often sneak in when a key is copied on a phone. */
+export function cleanKey(k: string) {
+  return k.replace(/[\s"'`\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "");
+}
+
 export function isPlausibleKey(k: string) {
-  return /^[A-Za-z0-9_\-]{30,60}$/.test(k.trim());
+  return /^[\x21-\x7e]{20,200}$/.test(cleanKey(k));
 }
 
 function snapshot() {
@@ -111,6 +121,9 @@ async function classify(res: Response): Promise<GeminiError> {
   }
   const m = msg.toLowerCase();
   if (m.includes("billing")) return new GeminiError("billing", msg);
+  if (m.includes("location is not supported") || m.includes("user location")) return new GeminiError("location", msg);
+  if (m.includes("service_disabled") || m.includes("has not been used in project") || m.includes("it is disabled"))
+    return new GeminiError("api_disabled", msg);
   if (res.status === 429) return new GeminiError("quota", msg);
   if (m.includes("api key") || m.includes("api_key") || res.status === 401 || res.status === 403)
     return new GeminiError("invalid_key", msg);
@@ -145,11 +158,16 @@ function extractText(j: GenResponse) {
   return (c?.content?.parts ?? []).map((p) => p.text ?? "").join("");
 }
 
+function activeModels() {
+  const saved = read<string[]>(MODELS_STORE);
+  return saved && saved.length ? saved : MODELS;
+}
+
 async function withFallback<T>(run: (model: string, key: string) => Promise<T>): Promise<T> {
   const key = requireKey();
   if (typeof navigator !== "undefined" && !navigator.onLine) throw new GeminiError("network");
   let last: GeminiError = new GeminiError("no_models");
-  for (const model of MODELS) {
+  for (const model of activeModels()) {
     try {
       return await run(model, key);
     } catch (e) {
@@ -227,14 +245,55 @@ export async function stream(o: GenOptions, onDelta: (full: string) => void): Pr
   });
 }
 
-export async function testConnection() {
+/** Picks the models to try, in order: our preferred list first, then other text "flash" models the key can use. */
+export function pickModels(available: string[]) {
+  const preferred = MODELS.filter((m) => available.includes(m));
+  const extra = available
+    .filter((m) => /flash/.test(m) && !/image|tts|audio|live|embed|vision|exp|preview/.test(m) && !preferred.includes(m))
+    .sort()
+    .reverse();
+  return [...preferred, ...extra].slice(0, 6);
+}
+
+async function listModels(key: string) {
+  let res: Response;
   try {
-    await generate({ contents: [{ role: "user", parts: [{ text: "Reply with the single word OK." }] }], temperature: 0 });
-    keyStore.setTest(true);
-    return true;
+    res = await fetch(`${BASE}?pageSize=200`, { headers: { "x-goog-api-key": key } });
   } catch (e) {
-    if (!(e instanceof GeminiError && e.kind === "missing_key")) keyStore.setTest(false);
-    throw e;
+    throw new GeminiError("network", String(e));
+  }
+  if (!res.ok) throw await classify(res);
+  const j = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] };
+  return (j.models ?? [])
+    .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+    .map((m) => m.name.replace(/^models\//, ""));
+}
+
+/** Full key check: confirms the key, finds the models it can use, then sends a tiny test message. */
+export async function testConnection(): Promise<TestRecord> {
+  const key = requireKey();
+  try {
+    if (typeof navigator !== "undefined" && !navigator.onLine) throw new GeminiError("network");
+    const models = pickModels(await listModels(key));
+    if (!models.length) throw new GeminiError("no_models");
+    window.localStorage.setItem(MODELS_STORE, JSON.stringify(models));
+    let used = "";
+    await withFallback(async (model, k) => {
+      const res = await fetch(`${BASE}/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+        body: body({ contents: [{ role: "user", parts: [{ text: "Reply with the single word OK." }] }], temperature: 0 }),
+      });
+      if (!res.ok) throw await classify(res);
+      extractText((await res.json()) as GenResponse);
+      used = model;
+    });
+    keyStore.setTest({ ok: true, model: used });
+    return keyStore.getTest()!;
+  } catch (e) {
+    const err = e instanceof GeminiError ? e : new GeminiError("network", String(e));
+    keyStore.setTest({ ok: false, kind: err.kind, detail: err.message === err.kind ? "" : err.message.trim() });
+    throw err;
   }
 }
 

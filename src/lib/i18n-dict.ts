@@ -229,6 +229,30 @@ export const en = {
     "There are no accounts. Your files, conversations and key belong to this browser only. Clearing this site's data in your browser removes them.",
   version: "Version",
 
+  troubleTitle: "Key troubleshooting",
+  troubleWorking: "Your key works.",
+  troubleModel: "Model in use",
+  troubleGoogleSaid: "Google's message",
+  troubleSteps: "How to fix it",
+  troubleRecheck: "Check again",
+  troubleChecking: "Checking your key…",
+  troubleNotChecked: "Tap “Check again” to test your key and get step-by-step help.",
+  keyNotWorking: "Key not working",
+  fix_invalid_key:
+    "Open aistudio.google.com/apikey and copy the key again with the copy button.\nMake sure it's a Gemini API key from Google AI Studio — not a Google Maps, Firebase or Cloud key.\nPaste it here and tap “Replace key”.",
+  fix_api_disabled:
+    "This key's Google project has the Gemini API turned off.\nEasiest fix: create a new key in Google AI Studio (aistudio.google.com/apikey) — it's turned on automatically.\nOr enable the “Generative Language API” for that project in Google Cloud Console.",
+  fix_quota:
+    "Free keys have a limit per minute and per day. Wait one minute and check again.\nIf it keeps happening, create a key in a new project in Google AI Studio.",
+  fix_billing: "Open Google AI Studio → Billing and fix the payment problem.\nOr create a new key in a project without billing (free tier).",
+  fix_location:
+    "The Gemini API isn't available from your current location.\nTurn off any VPN or proxy and check again, or try another network.",
+  fix_network:
+    "Check that you're connected to the internet.\nTurn off VPN, ad-blockers or firewalls that may block generativelanguage.googleapis.com.\nThen check again.",
+  fix_no_models: "This key can't use any Gemini text model.\nCreate a new key in Google AI Studio and paste it here.",
+  fix_unknown: "Wait a moment and check again.\nIf it still fails, create a new key in Google AI Studio and paste it here.",
+  err_api_disabled: "The Gemini API is turned off for this key's Google project.",
+  err_location: "The Gemini API isn't available from your current location.",
   err_missing_key: "Gemini isn't set up yet. Add your Gemini API key in Settings to connect.",
   err_invalid_key:
     "Gemini rejected the API key. Check the key in Settings and make sure it has access to the Gemini API.",
@@ -477,6 +501,29 @@ export const ar: Partial<Record<DictKey, string>> = {
   privacyBody: "لا توجد حسابات. ملفاتك ومحادثاتك ومفتاحك خاصة بهذا المتصفح فقط. مسح بيانات هذا الموقع من المتصفح يحذفها.",
   version: "الإصدار",
 
+  troubleTitle: "حل مشاكل المفتاح",
+  troubleWorking: "مفتاحك يعمل.",
+  troubleModel: "النموذج المستخدم",
+  troubleGoogleSaid: "رسالة Google",
+  troubleSteps: "طريقة الحل",
+  troubleRecheck: "افحص مرة أخرى",
+  troubleChecking: "جارٍ فحص مفتاحك…",
+  troubleNotChecked: "اضغط «افحص مرة أخرى» لاختبار مفتاحك والحصول على خطوات الحل.",
+  keyNotWorking: "المفتاح لا يعمل",
+  fix_invalid_key:
+    "افتح aistudio.google.com/apikey وانسخ المفتاح مرة أخرى بزر النسخ.\nتأكد أنه مفتاح Gemini API من Google AI Studio — وليس مفتاح Google Maps أو Firebase أو Cloud.\nالصقه هنا واضغط «استبدال المفتاح».",
+  fix_api_disabled:
+    "خدمة Gemini API متوقفة في مشروع Google الخاص بهذا المفتاح.\nالحل الأسهل: أنشئ مفتاحًا جديدًا من Google AI Studio (aistudio.google.com/apikey) — يتم تفعيله تلقائيًا.\nأو فعّل «Generative Language API» لهذا المشروع من Google Cloud Console.",
+  fix_quota:
+    "المفاتيح المجانية لها حد في الدقيقة وفي اليوم. انتظر دقيقة ثم افحص مرة أخرى.\nإذا تكرر ذلك، أنشئ مفتاحًا في مشروع جديد من Google AI Studio.",
+  fix_billing: "افتح Google AI Studio ← Billing وأصلح مشكلة الدفع.\nأو أنشئ مفتاحًا جديدًا في مشروع بدون فوترة (الخطة المجانية).",
+  fix_location: "خدمة Gemini API غير متاحة من موقعك الحالي.\nأوقف أي VPN أو بروكسي ثم افحص مرة أخرى، أو جرّب شبكة أخرى.",
+  fix_network:
+    "تأكد أنك متصل بالإنترنت.\nأوقف VPN أو مانع الإعلانات أو الجدار الناري الذي قد يحجب generativelanguage.googleapis.com.\nثم افحص مرة أخرى.",
+  fix_no_models: "هذا المفتاح لا يستطيع استخدام أي نموذج نصي من Gemini.\nأنشئ مفتاحًا جديدًا من Google AI Studio والصقه هنا.",
+  fix_unknown: "انتظر قليلًا ثم افحص مرة أخرى.\nإذا استمر الفشل، أنشئ مفتاحًا جديدًا من Google AI Studio والصقه هنا.",
+  err_api_disabled: "خدمة Gemini API متوقفة في مشروع Google الخاص بهذا المفتاح.",
+  err_location: "خدمة Gemini API غير متاحة من موقعك الحالي.",
   err_missing_key: "لم يتم إعداد Gemini بعد. أضف مفتاح Gemini API من الإعدادات للاتصال.",
   err_invalid_key: "رفض Gemini مفتاح الـ API. تأكد من صحة المفتاح في الإعدادات ومن أنه يملك صلاحية الوصول إلى Gemini API.",
   err_billing: "أبلغ Gemini عن مشكلة في الفوترة. يُرجى مراجعة الفوترة في حساب Google AI الخاص بك.",

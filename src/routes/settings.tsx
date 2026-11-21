@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { AboutDialog } from "@/components/doctor/AboutDialog";
+import { KeyTroubleshoot } from "@/components/doctor/KeyTroubleshoot";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { GeminiError, isPlausibleKey, keyStore, testConnection, useGeminiKey } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
@@ -55,9 +56,10 @@ function SettingsPage() {
     keyStore.set(k);
     setValue("");
     toast.success(t("keySaved"));
+    void runTest();
   };
 
-  const runTest = async () => {
+  async function runTest() {
     setTesting(true);
     try {
       await testConnection();
@@ -67,7 +69,7 @@ function SettingsPage() {
     } finally {
       setTesting(false);
     }
-  };
+  }
 
   const fmt = (n: number) => new Date(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US");
 
@@ -116,9 +118,17 @@ function SettingsPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold">{t("keyTitle")}</p>
-                <p className={`flex items-center gap-1.5 text-xs font-bold ${record ? "text-success" : "text-muted-foreground"}`}>
-                  <span className={`size-2 rounded-full ${record ? "bg-success" : "bg-muted-foreground"}`} />
-                  {record ? t("keyConfigured") : t("keyNotConfigured")}
+                <p
+                  className={`flex items-center gap-1.5 text-xs font-bold ${
+                    !record ? "text-muted-foreground" : test?.ok === false ? "text-destructive" : "text-success"
+                  }`}
+                >
+                  <span
+                    className={`size-2 rounded-full ${
+                      !record ? "bg-muted-foreground" : test?.ok === false ? "bg-destructive" : "bg-success"
+                    }`}
+                  />
+                  {!record ? t("keyNotConfigured") : test?.ok === false ? t("keyNotWorking") : t("keyConfigured")}
                 </p>
               </div>
             </div>
@@ -184,6 +194,8 @@ function SettingsPage() {
               <ShieldCheck className="size-4 text-success" /> {t("keyStoredLocal")}
             </p>
           </div>
+
+          {record && <KeyTroubleshoot test={test} checking={testing} onCheck={runTest} />}
 
           <Link to="/plan" className="block">
             <Row icon={CalendarCheck} tone="bg-tile-orange">

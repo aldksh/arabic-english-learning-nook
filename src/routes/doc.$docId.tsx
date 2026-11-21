@@ -262,7 +262,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
                   <Button size="sm" variant="soft" className="rounded-full" onClick={() => ask(error.prompt)}>
                     <RotateCcw /> {t("retry")}
                   </Button>
-                  {(error.kind === "missing_key" || error.kind === "invalid_key") && (
+                  {["missing_key", "invalid_key", "api_disabled", "no_models", "location", "billing"].includes(error.kind) && (
                     <Button asChild size="sm" variant="glow" className="rounded-full">
                       <Link to="/settings">{t("openSettings")}</Link>
                     </Button>
