@@ -364,7 +364,7 @@ export async function testConnection(): Promise<TestRecord> {
     if (!models.length) throw new GeminiError("no_models");
     window.localStorage.setItem(MODELS_STORE, JSON.stringify(models));
     let used = "";
-    attempts = [];
+    const attempts: ModelAttempt[] = [];
     await withFallback(async (model, k) => {
       const res = await fetch(`${BASE}/${model}:generateContent`, {
         method: "POST",
@@ -374,8 +374,8 @@ export async function testConnection(): Promise<TestRecord> {
       if (!res.ok) throw await classify(res);
       extractText((await res.json()) as GenResponse);
       used = model;
-    });
-    keyStore.setTest({ ok: true, model: used });
+    }, (a) => attempts.push(a));
+    keyStore.setTest({ ok: true, model: used, attempts });
     return keyStore.getTest()!;
   } catch (e) {
     const err = e instanceof GeminiError ? e : new GeminiError("network", String(e));

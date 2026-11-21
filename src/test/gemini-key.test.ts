@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanKey, isPlausibleKey, pickModels } from "@/lib/gemini";
+import { cleanKey, isPlausibleKey, orderModels, pickModels } from "@/lib/gemini";
 
 describe("Gemini key handling", () => {
   it("strips spaces, line breaks and quotes from a pasted key", () => {
@@ -11,9 +11,9 @@ describe("Gemini key handling", () => {
   it("rejects text that is far too short to be a key", () => {
     expect(isPlausibleKey("hello")).toBe(false);
   });
-  it("prefers gemini-2.5-flash and skips image or audio models", () => {
-    const picked = pickModels(["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.5-flash-image", "gemini-2.5-flash-preview-tts"]);
-    expect(picked[0]).toBe("gemini-2.5-flash");
+  it("puts the fastest model first and skips image or audio models", () => {
+    const picked = pickModels(["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash-image", "gemini-2.5-flash-preview-tts"]);
+    expect(picked[0]).toBe("gemini-2.5-flash-lite");
     expect(picked).not.toContain("gemini-2.5-flash-image");
     expect(picked).not.toContain("gemini-2.5-flash-preview-tts");
   });
@@ -28,5 +28,15 @@ describe("keys pasted from phones and Arabic keyboards", () => {
   });
   it("accepts keys in newer formats that contain dots", () => {
     expect(isPlausibleKey("AQ.Ab8RN6KzExampleExampleExample")).toBe(true);
+  });
+});
+
+describe("model switching", () => {
+  it("tries the remembered working model first", () => {
+    expect(orderModels(["a", "b", "c"], "b", {}, 0)).toEqual(["b", "a", "c"]);
+  });
+  it("moves a model that just failed to the back until its cool-down ends", () => {
+    expect(orderModels(["a", "b", "c"], null, { a: 100 }, 50)).toEqual(["b", "c", "a"]);
+    expect(orderModels(["a", "b", "c"], null, { a: 100 }, 150)).toEqual(["a", "b", "c"]);
   });
 });
