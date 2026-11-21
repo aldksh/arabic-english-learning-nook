@@ -7,9 +7,19 @@ import { useSyncExternalStore } from "react";
 const KEY_STORE = "doctor.geminiKey";
 const TEST_STORE = "doctor.geminiTest";
 const MODELS_STORE = "doctor.geminiModels";
+const ACTIVE_STORE = "doctor.geminiActive"; // the model that worked last time — tried first
+const COOLDOWN_STORE = "doctor.geminiCooldown"; // model -> time until which it is tried last
 const EVT = "doctor-key-change";
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-export const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+/** Fast models first. The first one that answers is remembered and used until it fails. */
+export const MODELS = [
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-flash-lite-latest",
+  "gemini-flash-latest",
+];
 const MAX_CONTEXT_CHARS = 600_000;
 
 export type GeminiErrorKind =
@@ -34,7 +44,15 @@ export class GeminiError extends Error {
 }
 
 type KeyRecord = { key: string; savedAt: number };
-export type TestRecord = { ok: boolean; at: number; kind?: GeminiErrorKind; detail?: string; model?: string };
+export type ModelAttempt = { model: string; ok: boolean; kind?: GeminiErrorKind };
+export type TestRecord = {
+  ok: boolean;
+  at: number;
+  kind?: GeminiErrorKind;
+  detail?: string;
+  model?: string;
+  attempts?: ModelAttempt[];
+};
 
 function read<T>(k: string): T | null {
   if (typeof window === "undefined") return null;
@@ -52,13 +70,13 @@ export const keyStore = {
   set(key: string) {
     window.localStorage.setItem(KEY_STORE, JSON.stringify({ key: cleanKey(key), savedAt: Date.now() }));
     window.localStorage.removeItem(TEST_STORE);
-    window.localStorage.removeItem(MODELS_STORE);
+    resetModelMemory();
     notify();
   },
   clear() {
     window.localStorage.removeItem(KEY_STORE);
     window.localStorage.removeItem(TEST_STORE);
-    window.localStorage.removeItem(MODELS_STORE);
+    resetModelMemory();
     notify();
   },
   getTest: () => read<TestRecord>(TEST_STORE),
@@ -67,6 +85,10 @@ export const keyStore = {
     notify();
   },
 };
+
+function resetModelMemory() {
+  for (const k of [MODELS_STORE, ACTIVE_STORE, COOLDOWN_STORE]) window.localStorage.removeItem(k);
+}
 
 /**
  * Cleans a pasted key: phones and Arabic keyboards often add spaces, line breaks, quotes,
@@ -129,11 +151,13 @@ async function classify(res: Response): Promise<GeminiError> {
     /* ignore */
   }
   const m = msg.toLowerCase();
+  // Free-tier limit messages say "check your plan and billing details", so 429 must be read as a limit first.
+  if (res.status === 429 || m.includes("resource_exhausted") || m.includes("exceeded your current quota"))
+    return new GeminiError("quota", msg);
   if (m.includes("billing")) return new GeminiError("billing", msg);
   if (m.includes("location is not supported") || m.includes("user location")) return new GeminiError("location", msg);
   if (m.includes("service_disabled") || m.includes("has not been used in project") || m.includes("it is disabled"))
     return new GeminiError("api_disabled", msg);
-  if (res.status === 429) return new GeminiError("quota", msg);
   if (m.includes("api key") || m.includes("api_key") || res.status === 401 || res.status === 403)
     return new GeminiError("invalid_key", msg);
   if (res.status === 404) return new GeminiError("no_models", msg);
@@ -142,7 +166,16 @@ async function classify(res: Response): Promise<GeminiError> {
   return new GeminiError("unknown", msg);
 }
 
-const RETRY_NEXT: GeminiErrorKind[] = ["quota", "no_models", "unavailable"];
+/** Errors that depend on the model, so the next model may still work. */
+const RETRY_NEXT: GeminiErrorKind[] = ["quota", "billing", "no_models", "unavailable", "bad_request"];
+
+const COOLDOWN_MS: Partial<Record<GeminiErrorKind, number>> = {
+  quota: 60_000,
+  unavailable: 30_000,
+  bad_request: 10 * 60_000,
+  billing: 6 * 3600_000,
+  no_models: 6 * 3600_000,
+};
 
 function body(o: GenOptions) {
   return JSON.stringify({
@@ -167,25 +200,69 @@ function extractText(j: GenResponse) {
   return (c?.content?.parts ?? []).map((p) => p.text ?? "").join("");
 }
 
-function activeModels() {
+function knownModels() {
   const saved = read<string[]>(MODELS_STORE);
   return saved && saved.length ? saved : MODELS;
 }
 
-async function withFallback<T>(run: (model: string, key: string) => Promise<T>): Promise<T> {
+/** The model that answered last time (shown in Settings). */
+export function currentModel() {
+  return read<string>(ACTIVE_STORE);
+}
+
+/**
+ * Order to try models in: the remembered working model first, then the rest (fastest first);
+ * models that just failed go to the back until their cool-down ends.
+ */
+export function orderModels(list: string[], active: string | null, cooldown: Record<string, number>, now: number) {
+  const ordered = active && list.includes(active) ? [active, ...list.filter((m) => m !== active)] : [...list];
+  const cooling = (m: string) => (cooldown[m] ?? 0) > now;
+  return [...ordered.filter((m) => !cooling(m)), ...ordered.filter(cooling)];
+}
+
+function rememberWorking(model: string) {
+  const cd = read<Record<string, number>>(COOLDOWN_STORE) ?? {};
+  delete cd[model];
+  window.localStorage.setItem(COOLDOWN_STORE, JSON.stringify(cd));
+  if (read<string>(ACTIVE_STORE) !== model) {
+    window.localStorage.setItem(ACTIVE_STORE, JSON.stringify(model));
+    notify();
+  }
+}
+
+function coolDown(model: string, kind: GeminiErrorKind) {
+  const cd = read<Record<string, number>>(COOLDOWN_STORE) ?? {};
+  cd[model] = Date.now() + (COOLDOWN_MS[kind] ?? 60_000);
+  window.localStorage.setItem(COOLDOWN_STORE, JSON.stringify(cd));
+  if (read<string>(ACTIVE_STORE) === model) window.localStorage.removeItem(ACTIVE_STORE);
+}
+
+async function withFallback<T>(
+  run: (model: string, key: string) => Promise<T>,
+  onAttempt?: (a: ModelAttempt) => void,
+): Promise<T> {
   const key = requireKey();
   if (typeof navigator !== "undefined" && !navigator.onLine) throw new GeminiError("network");
-  let last: GeminiError = new GeminiError("no_models");
-  for (const model of activeModels()) {
+  const order = orderModels(knownModels(), currentModel(), read<Record<string, number>>(COOLDOWN_STORE) ?? {}, Date.now());
+  const errors: GeminiError[] = [];
+  for (const model of order) {
     try {
-      return await run(model, key);
+      const out = await run(model, key);
+      rememberWorking(model);
+      onAttempt?.({ model, ok: true });
+      return out;
     } catch (e) {
       const err = e instanceof GeminiError ? e : new GeminiError("network", String(e));
+      onAttempt?.({ model, ok: false, kind: err.kind });
       if (!RETRY_NEXT.includes(err.kind)) throw err;
-      last = err;
+      coolDown(model, err.kind);
+      errors.push(err);
     }
   }
-  throw last;
+  // Every model failed: report the most useful reason (a wait-a-minute limit beats billing, etc.).
+  const rank: GeminiErrorKind[] = ["quota", "billing", "unavailable", "bad_request", "no_models"];
+  errors.sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind));
+  throw errors[0] ?? new GeminiError("no_models");
 }
 
 export async function generate(o: GenOptions): Promise<string> {
@@ -261,7 +338,7 @@ export function pickModels(available: string[]) {
     .filter((m) => /flash/.test(m) && !/image|tts|audio|live|embed|vision|exp|preview/.test(m) && !preferred.includes(m))
     .sort()
     .reverse();
-  return [...preferred, ...extra].slice(0, 6);
+  return [...preferred, ...extra].slice(0, 10);
 }
 
 async function listModels(key: string) {
@@ -287,6 +364,7 @@ export async function testConnection(): Promise<TestRecord> {
     if (!models.length) throw new GeminiError("no_models");
     window.localStorage.setItem(MODELS_STORE, JSON.stringify(models));
     let used = "";
+    attempts = [];
     await withFallback(async (model, k) => {
       const res = await fetch(`${BASE}/${model}:generateContent`, {
         method: "POST",
