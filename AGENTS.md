@@ -35,3 +35,4 @@ use the editor.
 - File text is extracted on-device (`src/lib/extract.ts`), with heavy parsers loaded via dynamic import so SSR never evaluates them; scanned PDFs and images fall back to Gemini OCR.
 - All UI strings come from `src/lib/i18n-dict.ts` (English + Arabic, RTL); add every new string in both languages.
 - Pages share `PageHeader` (night-sky header) + `Panel` (light rounded content sheet) from `src/components/doctor/`.
+- AI explanations follow `STUDY_FORMAT` in `src/lib/gemini.ts` (`> [!TAG]` callouts, `==highlight==`), rendered by the `remarkStudy` plugin in `src/lib/study-markdown.ts`; change both together so the markup always becomes styled boxes.

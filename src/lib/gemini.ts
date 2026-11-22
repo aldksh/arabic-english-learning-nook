@@ -358,13 +358,13 @@ async function listModels(key: string) {
 /** Full key check: confirms the key, finds the models it can use, then sends a tiny test message. */
 export async function testConnection(): Promise<TestRecord> {
   const key = requireKey();
+  const attempts: ModelAttempt[] = [];
   try {
     if (typeof navigator !== "undefined" && !navigator.onLine) throw new GeminiError("network");
     const models = pickModels(await listModels(key));
     if (!models.length) throw new GeminiError("no_models");
     window.localStorage.setItem(MODELS_STORE, JSON.stringify(models));
     let used = "";
-    const attempts: ModelAttempt[] = [];
     await withFallback(async (model, k) => {
       const res = await fetch(`${BASE}/${model}:generateContent`, {
         method: "POST",
@@ -379,7 +379,12 @@ export async function testConnection(): Promise<TestRecord> {
     return keyStore.getTest()!;
   } catch (e) {
     const err = e instanceof GeminiError ? e : new GeminiError("network", String(e));
-    keyStore.setTest({ ok: false, kind: err.kind, detail: err.message === err.kind ? "" : err.message.trim() });
+    keyStore.setTest({
+      ok: false,
+      kind: err.kind,
+      detail: err.message === err.kind ? "" : err.message.trim(),
+      ...(attempts.length ? { attempts } : {}),
+    });
     throw err;
   }
 }
@@ -416,7 +421,22 @@ export function docContext(name: string, text: string) {
   return `FILE NAME: ${name}\n----- FILE CONTENT START -----\n${clipped}\n----- FILE CONTENT END -----`;
 }
 
+/** How every explanation is laid out; the Markdown view turns the callouts and ==highlights== into coloured boxes. */
+export const STUDY_FORMAT = `FORMAT — make every answer an organised, easy-to-revise study note:
+- Open with a one-line overview of what the answer covers.
+- Split the answer into sections with "## " headings, each starting with a fitting emoji (e.g. "## 🧠 Main idea"). Use "### " for sub-points inside a section.
+- Keep paragraphs short (1–3 sentences). Prefer numbered steps for processes and bullet lists for features, causes, types, etc.
+- **Bold** each key term the first time it appears, and wrap the single most important phrase of each section in ==double equals== so it is highlighted.
+- Use a Markdown table whenever you compare two or more things.
+- Put special points in callout boxes: a blockquote whose first line is a tag plus a short title, then the content on the next lines, e.g.
+  > [!DEFINITION] Osmosis
+  > Movement of water across a semi-permeable membrane…
+  Tags: [!DEFINITION] definitions, [!KEY] must-remember points, [!EXAMPLE] worked examples, [!TIP] memory tricks, [!WARNING] common mistakes, [!EXAM] likely exam points.
+  Use at most one or two callouts per section. Always write the tags in English, even in Arabic answers.
+- End longer answers with a "> [!SUMMARY] ..." callout listing 3–5 bullet points ("> - point").
+- For short follow-up questions, answer briefly but keep the same style.`;
+
 export const TUTOR_SYSTEM = `You are "The Doctor", a warm, patient and expert university tutor.
 Answer ONLY from the study file provided, and say so when something is not covered by it.
 Reply in the language the student writes in (Arabic or English). When replying in Arabic, keep scientific and technical terms in English.
-Use clear Markdown: short headings, bullet lists, bold key terms, and tables when helpful.`;
+${STUDY_FORMAT}`;

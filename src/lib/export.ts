@@ -11,6 +11,13 @@ const PRINT_CSS = `
   .ans{margin-top:6px;padding:6px 10px;border-radius:8px;background:#f1eefc;font-size:14px}
   .exp{color:#555;font-size:13px}
   table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px 8px}
+  th{background:#efeafd} h2{color:#4b2bb8;border-inline-start:4px solid #7c4dff;padding-inline-start:8px} h3{color:#4b2bb8}
+  strong{color:#3a1f9e} mark{background:#ffe28a;padding:0 3px;border-radius:3px}
+  .callout{margin:10px 0;padding:8px 12px;border-radius:10px;border-inline-start:4px solid #7c4dff;background:#f4f0ff;page-break-inside:avoid}
+  .callout-title{font-weight:800;margin:0 0 4px}
+  .callout-definition{border-color:#2f6fe0;background:#eef4ff} .callout-key{border-color:#d98a00;background:#fff6e0}
+  .callout-example{border-color:#169a6b;background:#eafaf3} .callout-tip{border-color:#1f9d55;background:#ecfbf1}
+  .callout-warning{border-color:#d93b2b;background:#fff0ee} .callout-exam{border-color:#8a2be2;background:#f6eefe}
 `;
 
 export function questionsHtml(title: string, questions: Question[], withAnswers: boolean, dir: "ltr" | "rtl") {

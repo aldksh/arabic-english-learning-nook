@@ -305,31 +305,55 @@
   }
 }
 
-/* Markdown answers */
+/* Markdown answers — organised study notes */
 .prose-doctor {
-  line-height: 1.7;
+  --md-accent: color-mix(in oklab, var(--primary-glow) 62%, var(--card-foreground));
+  line-height: 1.75;
   font-size: 0.95rem;
+}
+.prose-doctor > :first-child {
+  margin-top: 0;
 }
 .prose-doctor h1,
 .prose-doctor h2,
-.prose-doctor h3 {
-  font-weight: 800;
-  margin: 0.9em 0 0.4em;
-  color: var(--primary);
-}
-.dark .prose-doctor h1,
-.dark .prose-doctor h2,
-.dark .prose-doctor h3 {
-  color: var(--gold);
+.prose-doctor h3,
+.prose-doctor h4 {
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--md-accent);
 }
 .prose-doctor h1 {
   font-size: 1.25rem;
+  margin: 0.4em 0 0.6em;
+  padding-bottom: 0.35em;
+  border-bottom: 2px solid color-mix(in oklab, var(--gold) 70%, transparent);
 }
 .prose-doctor h2 {
-  font-size: 1.12rem;
+  font-size: 1.08rem;
+  margin: 1.2em 0 0.55em;
+  padding: 0.45em 0.8em;
+  border-radius: 0.9rem;
+  border-inline-start: 4px solid var(--primary-glow);
+  background: color-mix(in oklab, var(--primary-glow) 11%, var(--card));
 }
 .prose-doctor h3 {
   font-size: 1rem;
+  margin: 1em 0 0.4em;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.prose-doctor h3::before {
+  content: "";
+  width: 0.55em;
+  height: 0.55em;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--gold-deep);
+}
+.prose-doctor h4 {
+  font-size: 0.95rem;
+  margin: 0.8em 0 0.3em;
 }
 .prose-doctor p {
   margin: 0.5em 0;
@@ -337,7 +361,7 @@
 .prose-doctor ul,
 .prose-doctor ol {
   margin: 0.5em 0;
-  padding-inline-start: 1.3em;
+  padding-inline-start: 1.4em;
 }
 .prose-doctor ul {
   list-style: disc;
@@ -346,33 +370,123 @@
   list-style: decimal;
 }
 .prose-doctor li {
-  margin: 0.2em 0;
+  margin: 0.3em 0;
+  padding-inline-start: 0.15em;
+}
+.prose-doctor ul > li::marker {
+  color: var(--gold-deep);
+  font-size: 1.15em;
+}
+.prose-doctor ol > li::marker {
+  color: var(--md-accent);
+  font-weight: 900;
 }
 .prose-doctor strong {
   font-weight: 800;
+  color: var(--md-accent);
+}
+.prose-doctor em {
+  color: color-mix(in oklab, var(--tile-blue) 55%, var(--card-foreground));
+}
+.prose-doctor mark {
+  color: inherit;
+  font-style: normal;
+  font-weight: 700;
+  padding: 0.05em 0.3em;
+  border-radius: 0.35em;
+  background: color-mix(in oklab, var(--gold) 42%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .prose-doctor code {
   background: var(--muted);
+  color: var(--md-accent);
   border-radius: 6px;
   padding: 0.1em 0.35em;
   font-size: 0.88em;
 }
+.prose-doctor hr {
+  border: 0;
+  height: 2px;
+  margin: 1.2em 0;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+}
+.prose-doctor .table-wrap {
+  margin: 0.7em 0;
+  overflow-x: auto;
+  border-radius: 0.9rem;
+  border: 1px solid var(--border);
+}
 .prose-doctor table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.6em 0;
   font-size: 0.88em;
 }
 .prose-doctor th,
 .prose-doctor td {
-  border: 1px solid var(--border);
-  padding: 0.35em 0.5em;
+  padding: 0.45em 0.6em;
   text-align: start;
+  border-bottom: 1px solid var(--border);
+}
+.prose-doctor th {
+  font-weight: 800;
+  color: var(--primary-foreground);
+  background: var(--gradient-primary, var(--primary));
+}
+.prose-doctor tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--primary-glow) 6%, transparent);
+}
+.prose-doctor tbody tr:last-child td {
+  border-bottom: 0;
 }
 .prose-doctor blockquote {
+  margin: 0.7em 0;
   border-inline-start: 3px solid var(--gold);
   padding-inline-start: 0.8em;
   color: var(--muted-foreground);
+}
+
+/* Callout boxes: > [!KEY] Title */
+.prose-doctor .callout {
+  --c: var(--primary-glow);
+  margin: 0.8em 0;
+  padding: 0.65em 0.9em;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklab, var(--c) 28%, transparent);
+  border-inline-start: 4px solid var(--c);
+  background: color-mix(in oklab, var(--c) 10%, var(--card));
+}
+.prose-doctor .callout > :first-child {
+  margin-top: 0;
+}
+.prose-doctor .callout > :last-child {
+  margin-bottom: 0;
+}
+.prose-doctor .callout-title {
+  font-weight: 900;
+  color: color-mix(in oklab, var(--c) 72%, var(--card-foreground));
+}
+.prose-doctor .callout-definition {
+  --c: var(--tile-blue);
+}
+.prose-doctor .callout-key {
+  --c: var(--gold-deep);
+}
+.prose-doctor .callout-example {
+  --c: var(--tile-green);
+}
+.prose-doctor .callout-tip {
+  --c: var(--success);
+}
+.prose-doctor .callout-warning {
+  --c: var(--destructive);
+}
+.prose-doctor .callout-exam {
+  --c: var(--tile-purple);
+}
+.prose-doctor .callout-summary {
+  --c: var(--primary-glow);
+  background: color-mix(in oklab, var(--gold) 12%, color-mix(in oklab, var(--primary-glow) 8%, var(--card)));
 }
 
 @media print {

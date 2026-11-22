@@ -1,6 +1,6 @@
-import { CheckCircle2, LifeBuoy, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
+import { CheckCircle2, LifeBuoy, Loader2, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { TestRecord } from "@/lib/gemini";
+import type { ModelAttempt, TestRecord } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
 import type { DictKey } from "@/lib/i18n-dict";
 
@@ -80,7 +80,38 @@ export function KeyTroubleshoot({
             )}
           </div>
         )}
+        {!checking && test?.attempts && test.attempts.length > 0 && <Attempts attempts={test.attempts} />}
       </div>
+    </div>
+  );
+}
+
+const ATTEMPT_KINDS = ["quota", "billing", "unavailable", "bad_request", "invalid_key", "api_disabled", "location", "network"];
+
+/** One row per model the app tried during the check, in the order it tried them. */
+function Attempts({ attempts }: { attempts: ModelAttempt[] }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-3">
+      <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-muted-foreground">{t("troubleTried")}</p>
+      <ul className="grid gap-1.5">
+        {attempts.map((a, i) => (
+          <li
+            key={`${a.model}-${i}`}
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 ${a.ok ? "bg-success/10" : "bg-muted"}`}
+          >
+            {a.ok ? <CheckCircle2 className="size-4 shrink-0 text-success" /> : <XCircle className="size-4 shrink-0 text-destructive" />}
+            <span dir="ltr" className="flex-1 truncate text-start font-mono text-xs font-bold">
+              {a.model}
+            </span>
+            <span className={`text-xs font-extrabold ${a.ok ? "text-success" : "text-destructive"}`}>
+              {a.ok
+                ? t("attemptOk")
+                : t((a.kind && ATTEMPT_KINDS.includes(a.kind) ? `attempt_${a.kind}` : "attempt_other") as DictKey)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

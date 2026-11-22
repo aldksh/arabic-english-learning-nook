@@ -1,4 +1,4 @@
-import { docContext, generate, generateJson, GeminiError } from "./gemini";
+import { docContext, generate, generateJson, GeminiError, STUDY_FORMAT } from "./gemini";
 import type { Difficulty, Question, QuestionType, StudyDoc } from "./types";
 
 const QUESTION_SCHEMA = {
@@ -126,8 +126,9 @@ Create a ${days}-day revision plan for the lectures above.
 - Split topics across days by size and difficulty; give each day a heading "Day N — focus".
 - For each day list: topics to study (from the lectures), an estimated time, an active-recall task, and 2–3 quick self-test questions.
 - Leave the final day for full revision and a mock exam (if ${days} > 1).
-- Finish with short exam tips.
-Write in ${lang === "ar" ? "Arabic, keeping scientific terms in English" : "English"}. Use Markdown.`,
+- Finish with short exam tips in a "> [!EXAM] ..." callout.
+Write in ${lang === "ar" ? "Arabic, keeping scientific terms in English" : "English"}.
+${STUDY_FORMAT}`,
           },
         ],
       },
