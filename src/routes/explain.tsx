@@ -44,7 +44,7 @@ function ExplainPage() {
   const [docId, setDocId] = useState("");
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const { upload, busy, stepLabel } = useUpload();
+  const { uploadMany, busy, stepLabel } = useUpload();
 
   useEffect(() => {
     if (!docId && docs[0]) setDocId(docs[0].id);
@@ -58,10 +58,12 @@ function ExplainPage() {
     navigate({ to: "/doc/$docId", params: { docId }, search: { q: question.trim() || undefined } });
   };
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    const doc = await upload(f);
-    if (doc) navigate({ to: "/doc/$docId", params: { docId: doc.id }, search: { q: t("promptIntro") } });
+  const onFiles = async (files: File[]) => {
+    if (!files.length) return;
+    const saved = await uploadMany(files);
+    if (saved.length === 1 && files.length === 1)
+      navigate({ to: "/doc/$docId", params: { docId: saved[0]!.id }, search: { q: t("promptIntro") } });
+    else if (saved.length > 1) navigate({ to: "/library" });
   };
 
   return (
@@ -91,9 +93,10 @@ function ExplainPage() {
           ref={input}
           type="file"
           accept={ACCEPT}
+          multiple
           className="hidden"
           onChange={(e) => {
-            void onFile(e.target.files?.[0]);
+            void onFiles(Array.from(e.target.files ?? []));
             e.target.value = "";
           }}
         />

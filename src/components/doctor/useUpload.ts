@@ -14,9 +14,10 @@ export function useUpload() {
   const { t } = useI18n();
   const refresh = useRefresh();
   const [step, setStep] = useState<UploadStep>(null);
+  const [batch, setBatch] = useState<{ i: number; n: number } | null>(null);
 
   const upload = useCallback(
-    async (file: File): Promise<StudyDoc | null> => {
+    async (file: File, quiet = false): Promise<StudyDoc | null> => {
       try {
         const { kind, text } = await extractFile(file, setStep);
         setStep("saving");
@@ -34,11 +35,11 @@ export function useUpload() {
         };
         await repo.putDoc(doc);
         await refresh();
-        toast.success(t("uploaded"));
+        if (!quiet) toast.success(t("uploaded"));
         return doc;
       } catch (e) {
         const kind = e instanceof ExtractError || e instanceof GeminiError ? e.kind : "storage";
-        toast.error(errorText(t, kind));
+        toast.error(quiet ? `${file.name}: ${errorText(t, kind)}` : errorText(t, kind));
         return null;
       } finally {
         setStep(null);
@@ -47,8 +48,29 @@ export function useUpload() {
     [refresh, t],
   );
 
-  const stepLabel =
-    step === "reading" ? t("stepReading") : step === "ocr" ? t("stepOcr") : step === "saving" ? t("stepSaving") : "";
+  /** Uploads several files one after another; returns the ones that saved. */
+  const uploadMany = useCallback(
+    async (files: File[]): Promise<StudyDoc[]> => {
+      if (files.length <= 1) {
+        const d = files[0] ? await upload(files[0]) : null;
+        return d ? [d] : [];
+      }
+      const saved: StudyDoc[] = [];
+      for (let i = 0; i < files.length; i++) {
+        setBatch({ i: i + 1, n: files.length });
+        const d = await upload(files[i]!, true);
+        if (d) saved.push(d);
+      }
+      setBatch(null);
+      if (saved.length) toast.success(t("uploadedMany").replace("{n}", String(saved.length)).replace("{total}", String(files.length)));
+      return saved;
+    },
+    [upload, t],
+  );
 
-  return { upload, step, busy: step !== null, stepLabel };
+  const base =
+    step === "reading" ? t("stepReading") : step === "ocr" ? t("stepOcr") : step === "saving" ? t("stepSaving") : "";
+  const stepLabel = batch ? `(${batch.i}/${batch.n}) ${base}` : base;
+
+  return { upload, uploadMany, step, busy: step !== null || batch !== null, stepLabel };
 }

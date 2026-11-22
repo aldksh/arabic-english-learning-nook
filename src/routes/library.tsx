@@ -96,7 +96,7 @@ function LibraryPage() {
   const [toTag, setToTag] = useState<StudyDoc | null>(null);
   const [tag, setTag] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const { upload, busy, stepLabel } = useUpload();
+  const { uploadMany, busy, stepLabel } = useUpload();
 
   const categories = useMemo(
     () => Array.from(new Set(docs.map((d) => d.category).filter(Boolean) as string[])).sort(),
@@ -120,10 +120,12 @@ function LibraryPage() {
     { key: "text", label: t("filterText") },
   ];
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    const doc = await upload(f);
-    if (doc) navigate({ to: "/doc/$docId", params: { docId: doc.id }, search: { q: undefined } });
+  const onFiles = async (files: File[]) => {
+    if (!files.length) return;
+    const saved = await uploadMany(files);
+    if (saved.length === 1 && files.length === 1)
+      navigate({ to: "/doc/$docId", params: { docId: saved[0]!.id }, search: { q: undefined } });
+    else if (saved.length > 1) navigate({ to: "/library" });
   };
 
   const fmtDate = (n: number) =>
@@ -237,9 +239,10 @@ function LibraryPage() {
         ref={input}
         type="file"
         accept={ACCEPT}
+        multiple
         className="hidden"
         onChange={(e) => {
-          void onFile(e.target.files?.[0]);
+          void onFiles(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />
