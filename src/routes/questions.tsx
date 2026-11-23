@@ -3,19 +3,14 @@ import { BarChart3, FileText, Hash, ListChecks, Loader2, Play, Printer, Trash2, 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { PrintMenu } from "@/components/doctor/PrintMenu";
 import { DocSelect } from "@/components/doctor/DocSelect";
 import { Chip, FieldCard } from "@/components/doctor/FieldCard";
 import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { generateQuestions } from "@/lib/ai";
 import { repo, uid } from "@/lib/db";
-import { printHtml, questionsHtml } from "@/lib/export";
 import { GeminiError } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
 import { useDocs, useRefresh, useSets } from "@/lib/queries";
@@ -41,7 +36,7 @@ const TYPES: QuestionType[] = ["mcq", "tf", "short", "blank"];
 const DIFFS: Difficulty[] = ["easy", "medium", "hard"];
 
 function QuestionsPage() {
-  const { t, dir } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const refresh = useRefresh();
   const docs = useDocs().data ?? [];
@@ -174,31 +169,26 @@ function QuestionsPage() {
                     <Play /> {t("startQuiz")}
                   </Link>
                 </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="icon" variant="ghost" className="rounded-full" aria-label={t("print")}>
+                <PrintMenu
+                  title={s.title}
+                  questions={s.questions}
+                  trigger={
+                    <Button size="icon" variant="ghost" className="rounded-full" aria-label={t("printOptions")}>
                       <Printer />
                     </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => printHtml(questionsHtml(s.title, s.questions, true, dir))}>
-                      {t("printWithAnswers")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => printHtml(questionsHtml(s.title, s.questions, false, dir))}>
-                      {t("printNoAnswers")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="text-destructive"
-                      onClick={async () => {
-                        if (!window.confirm(t("deleteSetConfirm"))) return;
-                        await repo.deleteSet(s.id);
-                        await refresh();
-                      }}
-                    >
-                      <Trash2 /> {t("delete")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                  }
+                >
+                  <DropdownMenuItem
+                    className="text-destructive"
+                    onClick={async () => {
+                      if (!window.confirm(t("deleteSetConfirm"))) return;
+                      await repo.deleteSet(s.id);
+                      await refresh();
+                    }}
+                  >
+                    <Trash2 /> {t("delete")}
+                  </DropdownMenuItem>
+                </PrintMenu>
               </li>
             ))}
           </ul>

@@ -408,7 +408,7 @@ export async function ocr(blob: Blob, mimeType: string) {
         parts: [
           { inlineData: { mimeType, data } },
           {
-            text: "Transcribe ALL readable text in this file exactly, page by page, keeping the original language. Describe any diagrams, tables or figures briefly in brackets. Output plain text only.",
+            text: "Transcribe ALL readable text in this file exactly, page by page, keeping the original language. Describe any diagrams, tables or figures briefly in brackets. Wherever the author or professor emphasised text — coloured ink, highlighter, bold, underline, circled, boxed, starred or arrowed — wrap exactly that text in ⟦ and ⟧. Output plain text only.",
           },
         ],
       },
@@ -416,9 +416,13 @@ export async function ocr(blob: Blob, mimeType: string) {
   });
 }
 
+export const EMPHASIS_NOTE =
+  "NOTE: text wrapped in ⟦ ⟧ was emphasised by the professor in the original file (coloured, highlighted, bold or underlined). Treat it as the most important, most likely exam material.";
+
 export function docContext(name: string, text: string) {
   const clipped = text.length > MAX_CONTEXT_CHARS ? text.slice(0, MAX_CONTEXT_CHARS) : text;
-  return `FILE NAME: ${name}\n----- FILE CONTENT START -----\n${clipped}\n----- FILE CONTENT END -----`;
+  const note = clipped.includes("⟦") ? `\n${EMPHASIS_NOTE}` : "";
+  return `FILE NAME: ${name}${note}\n----- FILE CONTENT START -----\n${clipped}\n----- FILE CONTENT END -----`;
 }
 
 /** How every explanation is laid out; the Markdown view turns the callouts and ==highlights== into coloured boxes. */
@@ -427,11 +431,12 @@ export const STUDY_FORMAT = `FORMAT — make every answer an organised, easy-to-
 - Split the answer into sections with "## " headings, each starting with a fitting emoji (e.g. "## 🧠 Main idea"). Use "### " for sub-points inside a section.
 - Keep paragraphs short (1–3 sentences). Prefer numbered steps for processes and bullet lists for features, causes, types, etc.
 - **Bold** each key term the first time it appears, and wrap the single most important phrase of each section in ==double equals== so it is highlighted.
+- PROFESSOR'S EMPHASIS: text the file wraps in ⟦ ⟧ was coloured, highlighted or bolded by the professor. Every such point you mention must be wrapped in !!double exclamation marks!! (it is shown in red as "the professor stressed this"), and when the answer covers several of them add a "> [!PROF] What the professor stressed" callout listing them. Never write the ⟦ ⟧ characters themselves, and never use !!…!! for anything the professor did not emphasise.
 - Use a Markdown table whenever you compare two or more things.
 - Put special points in callout boxes: a blockquote whose first line is a tag plus a short title, then the content on the next lines, e.g.
   > [!DEFINITION] Osmosis
   > Movement of water across a semi-permeable membrane…
-  Tags: [!DEFINITION] definitions, [!KEY] must-remember points, [!EXAMPLE] worked examples, [!TIP] memory tricks, [!WARNING] common mistakes, [!EXAM] likely exam points.
+  Tags: [!DEFINITION] definitions, [!KEY] must-remember points, [!EXAMPLE] worked examples, [!TIP] memory tricks, [!WARNING] common mistakes, [!EXAM] likely exam points, [!PROF] points the professor emphasised.
   Use at most one or two callouts per section. Always write the tags in English, even in Arabic answers.
 - End longer answers with a "> [!SUMMARY] ..." callout listing 3–5 bullet points ("> - point").
 - For short follow-up questions, answer briefly but keep the same style.`;

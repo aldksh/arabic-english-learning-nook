@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BookOpen, FileDown, FileQuestion, FileText, Hash, Lightbulb, Loader2, Play, Save, Trash2, Upload, WandSparkles } from "lucide-react";
+import { BookOpen, FileQuestion, FileText, Hash, Lightbulb, Loader2, Play, Printer, Save, Trash2, Upload, WandSparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { generateSimilar } from "@/lib/ai";
 import { repo, uid } from "@/lib/db";
-import { downloadWord, printHtml, questionsHtml, questionsPlainText } from "@/lib/export";
+import { questionsPlainText } from "@/lib/export";
+import { PrintMenu } from "@/components/doctor/PrintMenu";
 import { ACCEPT, ExtractError, extractFile } from "@/lib/extract";
 import { GeminiError } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/similar")({
 const COUNTS = [5, 10, 15, 20, 30, 50];
 
 function SimilarPage() {
-  const { t, dir } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const refresh = useRefresh();
   const docs = useDocs().data ?? [];
@@ -199,16 +200,15 @@ function SimilarPage() {
               <Button variant="soft" className="rounded-2xl" onClick={saveToLibrary}>
                 <Save /> {t("saveToLibrary")}
               </Button>
-              <Button variant="outline" className="rounded-2xl" onClick={() => printHtml(questionsHtml(result.title, result.questions, true, dir))}>
-                <FileDown /> {t("downloadPdf")}
-              </Button>
-              <Button
-                variant="outline"
-                className="rounded-2xl"
-                onClick={() => downloadWord(result.title, questionsHtml(result.title, result.questions, true, dir))}
-              >
-                <FileText /> {t("downloadWord")}
-              </Button>
+              <PrintMenu
+                title={result.title}
+                questions={result.questions}
+                trigger={
+                  <Button variant="outline" className="col-span-2 rounded-2xl">
+                    <Printer /> {t("printOptions")}
+                  </Button>
+                }
+              />
             </div>
             <ol className="mt-3 grid gap-2.5">
               {result.questions.map((q, i) => (

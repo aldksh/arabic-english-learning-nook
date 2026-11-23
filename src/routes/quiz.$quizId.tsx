@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { repo } from "@/lib/db";
-import { printHtml, questionsHtml } from "@/lib/export";
+import { PrintMenu } from "@/components/doctor/PrintMenu";
 import { autoGrade, score } from "@/lib/grading";
 import { useI18n } from "@/lib/i18n";
 import { useRefresh, useSet } from "@/lib/queries";
@@ -52,7 +52,7 @@ function QuizPage() {
 }
 
 function Quiz({ set }: { set: QuestionSet }) {
-  const { t, dir } = useI18n();
+  const { t } = useI18n();
   const refresh = useRefresh();
   const [idx, setIdx] = useState(0);
   const [given, setGiven] = useState("");
@@ -113,9 +113,15 @@ function Quiz({ set }: { set: QuestionSet }) {
               <Button variant="glow" size="pill" onClick={retake}>
                 <RotateCcw /> {t("retake")}
               </Button>
-              <Button variant="soft" size="pill" onClick={() => printHtml(questionsHtml(set.title, set.questions, true, dir))}>
-                <Printer /> {t("printWithAnswers")}
-              </Button>
+              <PrintMenu
+                title={set.title}
+                questions={set.questions}
+                trigger={
+                  <Button variant="soft" size="pill">
+                    <Printer /> {t("printOptions")}
+                  </Button>
+                }
+              />
             </div>
             <Link to="/questions" className="mt-4 text-sm font-extrabold text-primary underline">
               {t("backToQuestions")}

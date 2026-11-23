@@ -30,3 +30,22 @@ describe("study explanation formatting", () => {
     expect(html("a == b")).not.toContain("<mark>");
   });
 });
+
+describe("professor's emphasis", () => {
+  it("shows !!text!! as the red professor highlight", () => {
+    expect(html("Remember: !!ATP is made in the mitochondria!!")).toContain('<mark class="prof">ATP is made in the mitochondria</mark>');
+    expect(html("Wow!! Great!!")).not.toContain("prof");
+  });
+
+  it("turns stray file marks ⟦text⟧ into the professor highlight instead of showing the brackets", () => {
+    const out = html("The ⟦Krebs cycle⟧ runs twice.");
+    expect(out).toContain('<mark class="prof">Krebs cycle</mark>');
+    expect(out).not.toContain("⟦");
+  });
+
+  it("has a professor callout box", () => {
+    const out = html("> [!PROF] What the professor stressed\n> - point");
+    expect(out).toContain("callout callout-prof");
+    expect(out).toContain("🎓 What the professor stressed");
+  });
+});

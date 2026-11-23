@@ -1,4 +1,5 @@
 import { docContext, generate, generateJson, GeminiError, STUDY_FORMAT } from "./gemini";
+import { stripMarks } from "./emphasis";
 import type { Difficulty, Question, QuestionType, StudyDoc } from "./types";
 
 const QUESTION_SCHEMA = {
@@ -28,6 +29,10 @@ export function cleanQuestions(raw: unknown): Question[] {
   const out: Question[] = [];
   for (const q of raw as Partial<Question>[]) {
     if (!q || typeof q.question !== "string" || typeof q.answer !== "string") continue;
+    q.question = stripMarks(q.question);
+    q.answer = stripMarks(q.answer);
+    if (Array.isArray(q.options)) q.options = q.options.map((o) => (typeof o === "string" ? stripMarks(o) : o));
+    if (typeof q.explanation === "string") q.explanation = stripMarks(q.explanation);
     const type: QuestionType = (["mcq", "tf", "short", "blank"] as const).includes(q.type as QuestionType)
       ? (q.type as QuestionType)
       : "short";

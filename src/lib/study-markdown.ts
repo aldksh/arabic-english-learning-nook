@@ -2,6 +2,7 @@
  * remark plugin that turns the tutor's study markup into styled blocks:
  *  - "> [!KEY] Title" blockquotes become coloured callout boxes (definition, key, example, tip, warning, exam, summary)
  *  - "==text==" becomes a highlighted <mark>
+ *  - "!!text!!" (and any stray ⟦text⟧ from the file reader) becomes <mark class="prof"> — the professor's emphasis
  */
 type MdNode = { type: string; value?: string; children?: MdNode[]; data?: Record<string, unknown> };
 
@@ -13,6 +14,7 @@ export const CALLOUTS = {
   warning: "⚠️",
   exam: "🎯",
   summary: "📌",
+  prof: "🎓",
 } as const;
 export type CalloutKind = keyof typeof CALLOUTS;
 
@@ -30,10 +32,13 @@ const ALIASES: Record<string, CalloutKind> = {
   mistake: "warning",
   exam: "exam",
   summary: "summary",
+  prof: "prof",
+  professor: "prof",
+  doctor: "prof",
 };
 
 const MARKER = /^\s*\[!([A-Za-z_]+)\][ \t]*/;
-const HIGHLIGHT = /==([^=\n][^\n]*?)==/g;
+const HIGHLIGHT = /==([^=\n][^\n]*?)==|!!(?=\S)([^!\n]+?)(?<=\S)!!|⟦([^⟧\n]+)⟧/g;
 
 function toCallout(bq: MdNode) {
   const first = bq.children?.[0];
@@ -85,13 +90,18 @@ function toCallout(bq: MdNode) {
 }
 
 function splitHighlights(value: string): MdNode[] | null {
-  if (!value.includes("==")) return null;
+  if (!value.includes("==") && !value.includes("!!") && !value.includes("⟦")) return null;
   const out: MdNode[] = [];
   let last = 0;
   HIGHLIGHT.lastIndex = 0;
   for (let m = HIGHLIGHT.exec(value); m; m = HIGHLIGHT.exec(value)) {
     if (m.index > last) out.push({ type: "text", value: value.slice(last, m.index) });
-    out.push({ type: "emphasis", data: { hName: "mark" }, children: [{ type: "text", value: m[1]! }] });
+    const prof = m[1] === undefined;
+    out.push({
+      type: "emphasis",
+      data: prof ? { hName: "mark", hProperties: { className: ["prof"] } } : { hName: "mark" },
+      children: [{ type: "text", value: (m[1] ?? m[2] ?? m[3])! }],
+    });
     last = m.index + m[0].length;
   }
   if (!out.length) return null;

@@ -93,6 +93,7 @@
 
   /* night sky */
   --night: oklch(0.2 0.1 272);
+  --prof: oklch(0.57 0.23 22);
   --night-2: oklch(0.27 0.15 275);
   --night-foreground: oklch(0.98 0.01 270);
   --night-muted: oklch(0.83 0.04 270);
@@ -398,6 +399,18 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+/* The professor's emphasis (!!text!!): red, stronger than the gold key-phrase highlight */
+.prose-doctor mark.prof,
+.file-text mark.prof {
+  font-weight: 800;
+  color: color-mix(in oklab, var(--prof) 78%, var(--card-foreground));
+  background: color-mix(in oklab, var(--prof) 16%, transparent);
+  border-bottom: 2px solid var(--prof);
+  border-radius: 0.3em 0.3em 0 0;
+  padding: 0.05em 0.25em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 .prose-doctor code {
   background: var(--muted);
   color: var(--md-accent);
@@ -489,8 +502,30 @@
   background: color-mix(in oklab, var(--gold) 12%, color-mix(in oklab, var(--primary-glow) 8%, var(--card)));
 }
 
+.prose-doctor .callout-prof {
+  --c: var(--prof);
+}
+
+/* In-page printing (works inside the installed app, where pop-up windows are not available) */
+#print-root {
+  display: none;
+}
 @media print {
   .no-print {
     display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body:has(#print-root) > *:not(#print-root) {
+    display: none !important;
+  }
+  #print-root {
+    display: block;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
