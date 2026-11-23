@@ -58,11 +58,11 @@ async function pdfRuns(page: PdfPage, OPS: Record<string, number>): Promise<PdfR
   for (let i = 0; i < ops.fnArray.length; i++) {
     const fn = ops.fnArray[i];
     const args = ops.argsArray[i] ?? [];
-    if (fn === OPS.save) stack.push({ fill, font });
-    else if (fn === OPS.restore) ({ fill, font } = stack.pop() ?? { fill, font });
-    else if (fn === OPS.setFont) font = String(args[0] ?? "");
-    else if (fn === OPS.setFillRGBColor) fill = String(args[0] ?? "#000000");
-    else if (fn === OPS.showText || fn === OPS.showSpacedText) {
+    if (fn === OPS["save"]) stack.push({ fill, font });
+    else if (fn === OPS["restore"]) ({ fill, font } = stack.pop() ?? { fill, font });
+    else if (fn === OPS["setFont"]) font = String(args[0] ?? "");
+    else if (fn === OPS["setFillRGBColor"]) fill = String(args[0] ?? "#000000");
+    else if (fn === OPS["showText"] || fn === OPS["showSpacedText"]) {
       const glyphs = (Array.isArray(args[0]) ? args[0] : []) as unknown[];
       const s = glyphs
         .map((g) => (g && typeof g === "object" && "unicode" in g ? String((g as { unicode: string }).unicode) : ""))
@@ -105,7 +105,7 @@ async function pdfText(buf: ArrayBuffer) {
       .filter((it): it is { str: string; hasEOL: boolean; transform: number[]; width: number; height: number } =>
         !!it && typeof it === "object" && "str" in it,
       )
-      .map((it) => ({ str: it.str, hasEOL: it.hasEOL, x: it.transform[4], y: it.transform[5], w: it.width, h: it.height }));
+      .map((it) => ({ str: it.str, hasEOL: it.hasEOL, x: it.transform[4] ?? 0, y: it.transform[5] ?? 0, w: it.width, h: it.height }));
     let text = "";
     // Colour/bold detection reads the whole page drawing; skip it on very long files to stay quick.
     if (Date.now() - started < 40_000) {
