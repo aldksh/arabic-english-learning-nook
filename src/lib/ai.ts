@@ -1,4 +1,4 @@
-import { docContext, generate, generateJson, GeminiError, STUDY_FORMAT } from "./gemini";
+import { docContext, EMPHASIS_NOTE, generate, generateJson, GeminiError, STUDY_FORMAT } from "./gemini";
 import { stripMarks } from "./emphasis";
 import type { Difficulty, Question, QuestionType, StudyDoc } from "./types";
 
@@ -139,4 +139,187 @@ ${STUDY_FORMAT}`,
       },
     ],
   });
+}
+
+// ---------- Flashcards ----------
+
+export const FLASHCARD_MIN = 15;
+export const FLASHCARD_MAX = 30;
+
+const FLASHCARD_SCHEMA = {
+  type: "ARRAY",
+  items: {
+    type: "OBJECT",
+    properties: { front: { type: "STRING" }, back: { type: "STRING" } },
+    required: ["front", "back"],
+  },
+};
+
+/** Keeps well-formed cards, removes duplicates and caps the deck at 30. */
+export function cleanFlashcards(raw: unknown): { front: string; back: string }[] {
+  if (!Array.isArray(raw)) throw new GeminiError("parse");
+  const seen = new Set<string>();
+  const out: { front: string; back: string }[] = [];
+  for (const c of raw as { front?: unknown; back?: unknown }[]) {
+    if (!c || typeof c.front !== "string" || typeof c.back !== "string") continue;
+    const front = stripMarks(c.front).trim();
+    const back = stripMarks(c.back).trim();
+    const key = front.toLowerCase();
+    if (!front || !back || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ front, back });
+    if (out.length >= FLASHCARD_MAX) break;
+  }
+  if (!out.length) throw new GeminiError("parse");
+  return out;
+}
+
+export async function generateFlashcards(doc: StudyDoc) {
+  const raw = await generateJson<unknown>({
+    system:
+      "You are an expert university tutor who writes excellent revision flashcards. Use ONLY the given study file. Write the cards in the same language as the file (keep scientific terms in English).",
+    json: { schema: FLASHCARD_SCHEMA },
+    temperature: 0.5,
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: `${docContext(doc.name, doc.text)}
+
+Write between ${FLASHCARD_MIN} and ${FLASHCARD_MAX} flashcards covering the most important facts of the whole file (more cards for longer files).
+- "front": one clear question or term (max ~20 words).
+- "back": a short answer (one sentence or a few words, max ~30 words).
+- One fact per card, no duplicates. Prefer points the professor emphasised.
+Return a JSON array only.`,
+          },
+        ],
+      },
+    ],
+  });
+  return cleanFlashcards(raw);
+}
+
+// ---------- Exam analysis ----------
+
+const ANALYSIS_SCHEMA = {
+  type: "ARRAY",
+  items: {
+    type: "OBJECT",
+    properties: {
+      index: { type: "INTEGER" },
+      topic: { type: "STRING" },
+      correct: { type: "BOOLEAN" },
+      explanation: { type: "STRING" },
+    },
+    required: ["index", "topic"],
+  },
+};
+
+export type ExamAnalysis = { topics: string[]; feedback: string[]; marks: (boolean | null)[] };
+
+/** Gives every question a topic, marks free-text answers the app couldn't mark, and explains each wrong answer. */
+export async function analyzeExam(questions: Question[], answers: string[], marks: (boolean | null)[]): Promise<ExamAnalysis> {
+  const list = questions
+    .map((q, i) => {
+      const status = marks[i] === true ? "RIGHT" : marks[i] === false ? "WRONG" : "NEEDS MARKING";
+      return `#${i} [${q.type}] ${q.question}${q.options ? `\nOptions: ${q.options.join(" | ")}` : ""}
+Correct answer: ${q.answer}
+Student answer: ${answers[i]?.trim() || "(no answer)"}
+Status: ${status}`;
+    })
+    .join("\n\n");
+  const raw = await generateJson<unknown>({
+    system:
+      "You are a kind, precise university examiner reviewing a student's exam. Write in the same language as the questions (keep scientific terms in English).",
+    json: { schema: ANALYSIS_SCHEMA },
+    temperature: 0.3,
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: `${list}
+
+For EVERY question return an object with:
+- "index": the question number.
+- "topic": the topic it tests, 1–4 words. Reuse the same topic name for related questions so they can be grouped (aim for 2–6 topics in total).
+- "correct": only for "NEEDS MARKING" questions — true if the student's answer means the same as the correct answer, otherwise false.
+- "explanation": only for wrong answers (WRONG, or NEEDS MARKING that you mark false) — 1–2 short sentences on why the student's answer is wrong and why the correct answer is right.
+Return a JSON array only.`,
+          },
+        ],
+      },
+    ],
+  });
+  if (!Array.isArray(raw)) throw new GeminiError("parse");
+  const topics = questions.map(() => "");
+  const feedback = questions.map(() => "");
+  const out = [...marks];
+  for (const r of raw as { index?: unknown; topic?: unknown; correct?: unknown; explanation?: unknown }[]) {
+    const i = typeof r?.index === "number" ? r.index : -1;
+    if (i < 0 || i >= questions.length) continue;
+    if (typeof r.topic === "string") topics[i] = stripMarks(r.topic).trim();
+    if (out[i] === null && typeof r.correct === "boolean") out[i] = r.correct;
+    if (out[i] === false && typeof r.explanation === "string") feedback[i] = stripMarks(r.explanation).trim();
+  }
+  return { topics, feedback, marks: out };
+}
+
+// ---------- Ask my files ----------
+
+const ASK_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    found: { type: "BOOLEAN" },
+    answer: { type: "STRING" },
+    sources: { type: "ARRAY", items: { type: "STRING" } },
+  },
+  required: ["found", "answer", "sources"],
+};
+
+export type AskAnswer = { found: boolean; answer: string; sources: string[] };
+
+export async function askFiles(
+  question: string,
+  chunks: { id: string; docName: string; label: string; text: string }[],
+  history: { role: "user" | "model"; text: string }[],
+  lang: "en" | "ar",
+): Promise<AskAnswer> {
+  const excerpts = chunks
+    .map((c) => `<<${c.id}>> FILE: ${c.docName} | ${c.label}\n${c.text}`)
+    .join("\n\n");
+  const past = history
+    .slice(-6)
+    .map((m) => `${m.role === "user" ? "Student" : "You"}: ${m.text.slice(0, 1500)}`)
+    .join("\n");
+  const raw = await generateJson<Partial<AskAnswer>>({
+    system: `You answer a student's question using ONLY the excerpts of their own study files. Never use outside knowledge and never guess.
+Reply in the language of the question (${lang === "ar" ? "usually Arabic" : "usually English"}); in Arabic keep scientific terms in English.`,
+    json: { schema: ASK_SCHEMA },
+    temperature: 0.2,
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: `EXCERPTS (each starts with its id like <<S3>>):
+${excerpts}
+${EMPHASIS_NOTE}
+${past ? `\nEARLIER CONVERSATION (for context only):\n${past}\n` : ""}
+QUESTION: ${question}
+
+Rules:
+- If the excerpts contain the answer: "found": true, "answer": a clear, well-organised Markdown answer (short sections or bullets, **bold** key terms, wrap the single most important phrase in ==double equals==, professor-emphasised points in !!double exclamation marks!!), "sources": the ids (e.g. "S3") of every excerpt you used.
+- If the answer is NOT in the excerpts: "found": false, "answer": one or two sentences saying clearly that your files don't cover this (mention what related topic they do cover, if any), "sources": [].
+Return JSON only.`,
+          },
+        ],
+      },
+    ],
+  });
+  if (!raw || typeof raw.answer !== "string") throw new GeminiError("parse");
+  const sources = Array.isArray(raw.sources) ? raw.sources.filter((s): s is string => typeof s === "string") : [];
+  const found = raw.found !== false && sources.length > 0;
+  return { found, answer: raw.answer.replace(/[⟦⟧]/g, "").trim(), sources: found ? sources : [] };
 }

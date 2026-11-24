@@ -1,5 +1,16 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { ChatMessage, Note, QuestionSet, SimilarResult, StudyDoc, StudyPlan } from "./types";
+import type {
+  AskMessage,
+  ChatMessage,
+  Deck,
+  ExamResult,
+  Mistake,
+  Note,
+  QuestionSet,
+  SimilarResult,
+  StudyDoc,
+  StudyPlan,
+} from "./types";
 
 interface DoctorDB extends DBSchema {
   docs: { key: string; value: StudyDoc; indexes: { updatedAt: number } };
@@ -8,14 +19,19 @@ interface DoctorDB extends DBSchema {
   sets: { key: string; value: QuestionSet };
   similar: { key: string; value: SimilarResult };
   plans: { key: string; value: StudyPlan };
+  decks: { key: string; value: Deck };
+  exams: { key: string; value: ExamResult };
+  mistakes: { key: string; value: Mistake };
+  ask: { key: string; value: AskMessage };
 }
 
 let dbPromise: Promise<IDBPDatabase<DoctorDB>> | null = null;
 
 export function db() {
   if (!dbPromise) {
-    dbPromise = openDB<DoctorDB>("the-doctor", 1, {
-      upgrade(d) {
+    dbPromise = openDB<DoctorDB>("the-doctor", 2, {
+      upgrade(d, oldVersion) {
+        if (oldVersion < 1) {
         const docs = d.createObjectStore("docs", { keyPath: "id" });
         docs.createIndex("updatedAt", "updatedAt");
         d.createObjectStore("messages", { keyPath: "id" }).createIndex("docId", "docId");
@@ -23,6 +39,13 @@ export function db() {
         d.createObjectStore("sets", { keyPath: "id" });
         d.createObjectStore("similar", { keyPath: "id" });
         d.createObjectStore("plans", { keyPath: "id" });
+        }
+        if (oldVersion < 2) {
+          d.createObjectStore("decks", { keyPath: "id" });
+          d.createObjectStore("exams", { keyPath: "id" });
+          d.createObjectStore("mistakes", { keyPath: "id" });
+          d.createObjectStore("ask", { keyPath: "id" });
+        }
       },
     });
   }
@@ -33,6 +56,9 @@ export const uid = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+/** How many "Ask my files" messages are kept. */
+export const ASK_HISTORY = 30;
 
 const byNewest = <T extends { createdAt: number }>(a: T, b: T) => b.createdAt - a.createdAt;
 
@@ -109,5 +135,53 @@ export const repo = {
   },
   async deletePlan(id: string) {
     await (await db()).delete("plans", id);
+  },
+  async listDecks() {
+    return (await (await db()).getAll("decks")).sort(byNewest);
+  },
+  async getDeck(id: string) {
+    return (await db()).get("decks", id);
+  },
+  async putDeck(d: Deck) {
+    await (await db()).put("decks", d);
+  },
+  async deleteDeck(id: string) {
+    await (await db()).delete("decks", id);
+  },
+  async listExams() {
+    return (await (await db()).getAll("exams")).sort(byNewest);
+  },
+  async getExam(id: string) {
+    return (await db()).get("exams", id);
+  },
+  async putExam(e: ExamResult) {
+    await (await db()).put("exams", e);
+  },
+  async listMistakes() {
+    return (await (await db()).getAll("mistakes")).sort(byNewest);
+  },
+  async getMistake(id: string) {
+    return (await db()).get("mistakes", id);
+  },
+  async putMistake(m: Mistake) {
+    await (await db()).put("mistakes", m);
+  },
+  async deleteMistake(id: string) {
+    await (await db()).delete("mistakes", id);
+  },
+  async listAsk() {
+    return (await (await db()).getAll("ask")).sort((a, b) => a.createdAt - b.createdAt);
+  },
+  async putAsk(m: AskMessage) {
+    const d = await db();
+    await d.put("ask", m);
+    // keep only a short history
+    const all = (await d.getAll("ask")).sort((a, b) => a.createdAt - b.createdAt);
+    const tx = d.transaction("ask", "readwrite");
+    for (const old of all.slice(0, Math.max(0, all.length - ASK_HISTORY))) await tx.store.delete(old.id);
+    await tx.done;
+  },
+  async clearAsk() {
+    await (await db()).clear("ask");
   },
 };

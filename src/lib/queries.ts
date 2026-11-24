@@ -41,6 +41,33 @@ export function usePlans() {
   return useQuery({ queryKey: ["db", "plans"], queryFn: repo.listPlans, enabled: isBrowser });
 }
 
+export function useDecks() {
+  return useQuery({ queryKey: ["db", "decks"], queryFn: repo.listDecks, enabled: isBrowser });
+}
+export function useDeck(id: string) {
+  return useQuery({
+    queryKey: ["db", "deck", id],
+    queryFn: async () => (await repo.getDeck(id)) ?? null,
+    enabled: isBrowser,
+  });
+}
+export function useExams() {
+  return useQuery({ queryKey: ["db", "exams"], queryFn: repo.listExams, enabled: isBrowser });
+}
+export function useExam(id: string) {
+  return useQuery({
+    queryKey: ["db", "exam", id],
+    queryFn: async () => (await repo.getExam(id)) ?? null,
+    enabled: isBrowser,
+  });
+}
+export function useMistakes() {
+  return useQuery({ queryKey: ["db", "mistakes"], queryFn: repo.listMistakes, enabled: isBrowser });
+}
+export function useAskHistory() {
+  return useQuery({ queryKey: ["db", "ask"], queryFn: repo.listAsk, enabled: isBrowser });
+}
+
 /** Call after any write so every screen re-reads from the device store. */
 export function useRefresh() {
   const qc = useQueryClient();

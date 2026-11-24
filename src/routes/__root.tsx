@@ -86,7 +86,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "The Doctor — AI study assistant" },
       { property: "og:description", content: "Turn any study file into explanations, practice questions and revision plans." },
       { property: "og:type", content: "website" },
-      { name: "theme-color", content: "#11164a" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [

@@ -63,3 +63,70 @@ export type StudyPlan = {
   content: string;
   createdAt: number;
 };
+
+/** One flashcard and its spaced-repetition schedule. */
+export type Flashcard = {
+  id: string;
+  front: string;
+  back: string;
+  /** How many times in a row the student knew it (0 = new or just forgotten). */
+  step: number;
+  /** When the card is next due (ms timestamp). */
+  due: number;
+  reviews: number;
+  lapses: number;
+};
+
+export type Deck = {
+  id: string;
+  title: string;
+  docId: string;
+  cards: Flashcard[];
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type ExamResult = {
+  id: string;
+  setId: string;
+  title: string;
+  minutes: number;
+  /** Seconds the student actually used. */
+  usedSec: number;
+  questions: Question[];
+  answers: string[];
+  /** true/false per question; null = could not be auto-marked yet. */
+  marks: (boolean | null)[];
+  topics?: string[];
+  /** Short explanation for each wrong answer (by index). */
+  feedback?: string[];
+  analyzed: boolean;
+  score: number; // 0..1
+  createdAt: number;
+};
+
+export type Mistake = {
+  id: string;
+  question: Question;
+  given: string;
+  setId: string;
+  setTitle: string;
+  topic?: string;
+  explanation?: string;
+  times: number;
+  /** Exam that last added this mistake (so re-saving the same exam doesn't count twice). */
+  lastExam: string;
+  createdAt: number;
+};
+
+export type AskSource = { docId: string; docName: string; label: string };
+
+export type AskMessage = {
+  id: string;
+  role: "user" | "model";
+  text: string;
+  scope: string; // "all" or a docId
+  found?: boolean;
+  sources?: AskSource[];
+  createdAt: number;
+};
