@@ -4,6 +4,7 @@ import type {
   ChatMessage,
   Deck,
   ExamResult,
+  ExamDraft,
   Mistake,
   Note,
   QuestionSet,
@@ -23,13 +24,14 @@ interface DoctorDB extends DBSchema {
   exams: { key: string; value: ExamResult };
   mistakes: { key: string; value: Mistake };
   ask: { key: string; value: AskMessage };
+  drafts: { key: string; value: ExamDraft };
 }
 
 let dbPromise: Promise<IDBPDatabase<DoctorDB>> | null = null;
 
 export function db() {
   if (!dbPromise) {
-    dbPromise = openDB<DoctorDB>("the-doctor", 2, {
+    dbPromise = openDB<DoctorDB>("the-doctor", 3, {
       upgrade(d, oldVersion) {
         if (oldVersion < 1) {
         const docs = d.createObjectStore("docs", { keyPath: "id" });
@@ -46,6 +48,7 @@ export function db() {
           d.createObjectStore("mistakes", { keyPath: "id" });
           d.createObjectStore("ask", { keyPath: "id" });
         }
+        if (oldVersion < 3) d.createObjectStore("drafts", { keyPath: "id" });
       },
     });
   }
@@ -63,6 +66,15 @@ export const ASK_HISTORY = 30;
 const byNewest = <T extends { createdAt: number }>(a: T, b: T) => b.createdAt - a.createdAt;
 
 export const repo = {
+  async getDraft(setId: string) {
+    return (await db()).get("drafts", setId);
+  },
+  async putDraft(draft: ExamDraft) {
+    await (await db()).put("drafts", draft);
+  },
+  async deleteDraft(setId: string) {
+    await (await db()).delete("drafts", setId);
+  },
   async listDocs() {
     const all = await (await db()).getAll("docs");
     return all.sort((a, b) => b.updatedAt - a.updatedAt);

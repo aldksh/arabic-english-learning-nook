@@ -40,7 +40,8 @@ export function cleanQuestions(raw: unknown): Question[] {
     if (type === "tf") options = ["True", "False"];
     if (type === "mcq" && (!options || options.length < 2)) continue;
     if (type === "mcq" && options && !options.includes(q.answer)) {
-      const hit = options.find((o) => o.trim().toLowerCase() === q.answer!.trim().toLowerCase());
+      const answer = q.answer.trim().toLowerCase();
+      const hit = options.find((o) => o.trim().toLowerCase() === answer);
       if (hit) q.answer = hit;
       else continue;
     }
@@ -197,7 +198,9 @@ Return a JSON array only.`,
       },
     ],
   });
-  return cleanFlashcards(raw);
+  const cards = cleanFlashcards(raw);
+  if (cards.length < FLASHCARD_MIN) throw new GeminiError("parse");
+  return cards;
 }
 
 // ---------- Exam analysis ----------

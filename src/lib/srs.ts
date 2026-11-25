@@ -14,7 +14,7 @@ export function newCard(id: string, front: string, back: string, now: number): F
 
 export function review(card: Flashcard, knew: boolean, now: number): Flashcard {
   if (!knew) return { ...card, step: 0, due: now + AGAIN_MS, reviews: card.reviews + 1, lapses: card.lapses + 1 };
-  const days = INTERVAL_DAYS[Math.min(card.step, INTERVAL_DAYS.length - 1)]!;
+  const days = INTERVAL_DAYS[Math.min(Math.max(0, card.step), INTERVAL_DAYS.length - 1)] ?? 7;
   return { ...card, step: card.step + 1, due: now + days * DAY_MS, reviews: card.reviews + 1 };
 }
 

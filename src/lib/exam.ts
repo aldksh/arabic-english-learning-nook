@@ -5,7 +5,7 @@ export const EXAM_MINUTES = [5, 10, 15, 20, 30, 45, 60];
 
 /** About one minute per question, rounded up to the nearest offered option. */
 export function suggestMinutes(count: number) {
-  return EXAM_MINUTES.find((m) => m >= count) ?? EXAM_MINUTES[EXAM_MINUTES.length - 1]!;
+  return EXAM_MINUTES.find((m) => m >= count) ?? 60;
 }
 
 export function gradeExam(questions: Question[], answers: string[]) {
@@ -46,7 +46,8 @@ export function mistakesFrom(r: ExamResult, existing: Map<string, Mistake>, now:
   const out: Mistake[] = [];
   r.marks.forEach((m, i) => {
     if (m !== false) return;
-    const q = r.questions[i]!;
+    const q = r.questions[i];
+    if (!q) return;
     const id = mistakeId(r.setId, q);
     const prev = existing.get(id);
     const topic = r.topics?.[i] || prev?.topic;

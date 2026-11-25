@@ -11,13 +11,19 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ExplainRouteImport } from './routes/explain'
+import { Route as FlashcardsRouteImport } from './routes/flashcards'
 import { Route as LibraryRouteImport } from './routes/library'
+import { Route as MistakesRouteImport } from './routes/mistakes'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as QuestionsRouteImport } from './routes/questions'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SimilarRouteImport } from './routes/similar'
 import { Route as DocDocIdRouteImport } from './routes/doc.$docId'
+import { Route as ExamSetIdRouteImport } from './routes/exam.$setId'
+import { Route as FlashcardsIndexRouteImport } from './routes/flashcards.index'
+import { Route as FlashcardsDeckIdRouteImport } from './routes/flashcards.$deckId'
 import { Route as QuizQuizIdRouteImport } from './routes/quiz.$quizId'
+import { Route as ResultsExamIdRouteImport } from './routes/results.$examId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,9 +35,19 @@ const ExplainRoute = ExplainRouteImport.update({
   path: '/explain',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FlashcardsRoute = FlashcardsRouteImport.update({
+  id: '/flashcards',
+  path: '/flashcards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LibraryRoute = LibraryRouteImport.update({
   id: '/library',
   path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MistakesRoute = MistakesRouteImport.update({
+  id: '/mistakes',
+  path: '/mistakes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanRoute = PlanRouteImport.update({
@@ -59,92 +75,150 @@ const DocDocIdRoute = DocDocIdRouteImport.update({
   path: '/doc/$docId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExamSetIdRoute = ExamSetIdRouteImport.update({
+  id: '/exam/$setId',
+  path: '/exam/$setId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlashcardsIndexRoute = FlashcardsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => FlashcardsRoute,
+} as any)
+const FlashcardsDeckIdRoute = FlashcardsDeckIdRouteImport.update({
+  id: '/$deckId',
+  path: '/$deckId',
+  getParentRoute: () => FlashcardsRoute,
+} as any)
 const QuizQuizIdRoute = QuizQuizIdRouteImport.update({
   id: '/quiz/$quizId',
   path: '/quiz/$quizId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResultsExamIdRoute = ResultsExamIdRouteImport.update({
+  id: '/results/$examId',
+  path: '/results/$examId',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/explain': typeof ExplainRoute
+  '/flashcards': typeof FlashcardsRouteWithChildren
   '/library': typeof LibraryRoute
+  '/mistakes': typeof MistakesRoute
   '/plan': typeof PlanRoute
   '/questions': typeof QuestionsRoute
   '/settings': typeof SettingsRoute
   '/similar': typeof SimilarRoute
   '/doc/$docId': typeof DocDocIdRoute
+  '/exam/$setId': typeof ExamSetIdRoute
+  '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
+  '/results/$examId': typeof ResultsExamIdRoute
+  '/flashcards/': typeof FlashcardsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/explain': typeof ExplainRoute
   '/library': typeof LibraryRoute
+  '/mistakes': typeof MistakesRoute
   '/plan': typeof PlanRoute
   '/questions': typeof QuestionsRoute
   '/settings': typeof SettingsRoute
   '/similar': typeof SimilarRoute
   '/doc/$docId': typeof DocDocIdRoute
+  '/exam/$setId': typeof ExamSetIdRoute
+  '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
+  '/results/$examId': typeof ResultsExamIdRoute
+  '/flashcards': typeof FlashcardsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/explain': typeof ExplainRoute
+  '/flashcards': typeof FlashcardsRouteWithChildren
   '/library': typeof LibraryRoute
+  '/mistakes': typeof MistakesRoute
   '/plan': typeof PlanRoute
   '/questions': typeof QuestionsRoute
   '/settings': typeof SettingsRoute
   '/similar': typeof SimilarRoute
   '/doc/$docId': typeof DocDocIdRoute
+  '/exam/$setId': typeof ExamSetIdRoute
+  '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
+  '/results/$examId': typeof ResultsExamIdRoute
+  '/flashcards/': typeof FlashcardsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/explain'
+    | '/flashcards'
     | '/library'
+    | '/mistakes'
     | '/plan'
     | '/questions'
     | '/settings'
     | '/similar'
     | '/doc/$docId'
+    | '/exam/$setId'
+    | '/flashcards/$deckId'
     | '/quiz/$quizId'
+    | '/results/$examId'
+    | '/flashcards/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/explain'
     | '/library'
+    | '/mistakes'
     | '/plan'
     | '/questions'
     | '/settings'
     | '/similar'
     | '/doc/$docId'
+    | '/exam/$setId'
+    | '/flashcards/$deckId'
     | '/quiz/$quizId'
+    | '/results/$examId'
+    | '/flashcards'
   id:
     | '__root__'
     | '/'
     | '/explain'
+    | '/flashcards'
     | '/library'
+    | '/mistakes'
     | '/plan'
     | '/questions'
     | '/settings'
     | '/similar'
     | '/doc/$docId'
+    | '/exam/$setId'
+    | '/flashcards/$deckId'
     | '/quiz/$quizId'
+    | '/results/$examId'
+    | '/flashcards/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ExplainRoute: typeof ExplainRoute
+  FlashcardsRoute: typeof FlashcardsRouteWithChildren
   LibraryRoute: typeof LibraryRoute
+  MistakesRoute: typeof MistakesRoute
   PlanRoute: typeof PlanRoute
   QuestionsRoute: typeof QuestionsRoute
   SettingsRoute: typeof SettingsRoute
   SimilarRoute: typeof SimilarRoute
   DocDocIdRoute: typeof DocDocIdRoute
+  ExamSetIdRoute: typeof ExamSetIdRoute
   QuizQuizIdRoute: typeof QuizQuizIdRoute
+  ResultsExamIdRoute: typeof ResultsExamIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -163,11 +237,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExplainRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/flashcards': {
+      id: '/flashcards'
+      path: '/flashcards'
+      fullPath: '/flashcards'
+      preLoaderRoute: typeof FlashcardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/library': {
       id: '/library'
       path: '/library'
       fullPath: '/library'
       preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mistakes': {
+      id: '/mistakes'
+      path: '/mistakes'
+      fullPath: '/mistakes'
+      preLoaderRoute: typeof MistakesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan': {
@@ -205,6 +293,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocDocIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/exam/$setId': {
+      id: '/exam/$setId'
+      path: '/exam/$setId'
+      fullPath: '/exam/$setId'
+      preLoaderRoute: typeof ExamSetIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flashcards/': {
+      id: '/flashcards/'
+      path: '/'
+      fullPath: '/flashcards/'
+      preLoaderRoute: typeof FlashcardsIndexRouteImport
+      parentRoute: typeof FlashcardsRoute
+    }
+    '/flashcards/$deckId': {
+      id: '/flashcards/$deckId'
+      path: '/$deckId'
+      fullPath: '/flashcards/$deckId'
+      preLoaderRoute: typeof FlashcardsDeckIdRouteImport
+      parentRoute: typeof FlashcardsRoute
+    }
     '/quiz/$quizId': {
       id: '/quiz/$quizId'
       path: '/quiz/$quizId'
@@ -212,19 +321,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizQuizIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/results/$examId': {
+      id: '/results/$examId'
+      path: '/results/$examId'
+      fullPath: '/results/$examId'
+      preLoaderRoute: typeof ResultsExamIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface FlashcardsRouteChildren {
+  FlashcardsDeckIdRoute: typeof FlashcardsDeckIdRoute
+  FlashcardsIndexRoute: typeof FlashcardsIndexRoute
+}
+
+const FlashcardsRouteChildren: FlashcardsRouteChildren = {
+  FlashcardsDeckIdRoute: FlashcardsDeckIdRoute,
+  FlashcardsIndexRoute: FlashcardsIndexRoute,
+}
+
+const FlashcardsRouteWithChildren = FlashcardsRoute._addFileChildren(
+  FlashcardsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ExplainRoute: ExplainRoute,
+  FlashcardsRoute: FlashcardsRouteWithChildren,
   LibraryRoute: LibraryRoute,
+  MistakesRoute: MistakesRoute,
   PlanRoute: PlanRoute,
   QuestionsRoute: QuestionsRoute,
   SettingsRoute: SettingsRoute,
   SimilarRoute: SimilarRoute,
   DocDocIdRoute: DocDocIdRoute,
+  ExamSetIdRoute: ExamSetIdRoute,
   QuizQuizIdRoute: QuizQuizIdRoute,
+  ResultsExamIdRoute: ResultsExamIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -71,7 +71,7 @@ export function selectChunks(chunks: Chunk[], question: string, budget = ASK_BUD
   for (const set of toks) for (const w of q) if (set.has(w)) df.set(w, (df.get(w) ?? 0) + 1);
   const scored = chunks.map((c, i) => {
     let s = 0;
-    for (const w of q) if (toks[i]!.has(w)) s += Math.log(1 + chunks.length / (df.get(w) ?? 1));
+    for (const w of q) if (toks[i]?.has(w)) s += Math.log(1 + chunks.length / (df.get(w) ?? 1));
     // the name of a file counts too ("in lecture 3…")
     for (const w of tokens(c.docName)) if (q.has(w)) s += 2;
     return { c, i, s };

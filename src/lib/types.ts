@@ -105,6 +105,18 @@ export type ExamResult = {
   createdAt: number;
 };
 
+export type ExamDraft = {
+  id: string;
+  setId: string;
+  title: string;
+  questions: Question[];
+  minutes: number;
+  startedAt: number;
+  deadline: number;
+  answers: string[];
+  index: number;
+};
+
 export type Mistake = {
   id: string;
   question: Question;

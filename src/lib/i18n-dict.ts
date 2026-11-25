@@ -388,6 +388,15 @@ export const en = {
   slideL: "Slide",
   sheetL: "Sheet",
   partL: "Part",
+  installApp: "Install app",
+  installTitle: "The Doctor on your device",
+  installAndroid: "Open this site in Chrome, then choose Install app or Add to Home screen from the browser menu.",
+  installIos: "Open this site in Safari, tap Share, then Add to Home Screen and Open as Web App.",
+  installStandalone: "App installed",
+  flashFlip: "Flip card",
+  resumeExam: "Resume exam",
+  provisionalScore: "Provisional score — some answers still need marking",
+  reviewAnswers: "Review answers",
 };
 
 export type DictKey = keyof typeof en;
@@ -771,4 +780,13 @@ export const ar: Partial<Record<DictKey, string>> = {
   slideL: "شريحة",
   sheetL: "ورقة",
   partL: "جزء",
+  installApp: "تثبيت التطبيق",
+  installTitle: "الدكتور على جهازك",
+  installAndroid: "افتح الموقع في Chrome، ثم اختر تثبيت التطبيق أو الإضافة إلى الشاشة الرئيسية من قائمة المتصفح.",
+  installIos: "افتح الموقع في Safari، واضغط مشاركة ثم إضافة إلى الشاشة الرئيسية وفتح كتطبيق ويب.",
+  installStandalone: "التطبيق مثبت",
+  flashFlip: "اقلب البطاقة",
+  resumeExam: "استكمال الامتحان",
+  provisionalScore: "نتيجة مبدئية — بعض الإجابات تحتاج تصحيحًا",
+  reviewAnswers: "مراجعة الإجابات",
 };
