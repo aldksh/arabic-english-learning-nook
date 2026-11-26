@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { AboutDialog } from "@/components/doctor/AboutDialog";
 import { KeyTroubleshoot } from "@/components/doctor/KeyTroubleshoot";
+import { InstallApp } from "@/components/doctor/InstallApp";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { GeminiError, isPlausibleKey, keyStore, testConnection, useGeminiKey } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
@@ -88,6 +89,7 @@ function SettingsPage() {
         </div>
 
         <div className="grid gap-2.5">
+          <InstallApp />
           <Row icon={Moon} tone="bg-gradient-primary">
             <span className="flex-1 font-extrabold">{t("darkMode")}</span>
             <Switch checked={dark} onCheckedChange={setDark} aria-label={t("darkMode")} />

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BarChart3, FileText, Hash, ListChecks, Loader2, Play, Printer, Trash2, Zap } from "lucide-react";
+import { BarChart3, Clock, FileText, Hash, ListChecks, Loader2, Play, Printer, Trash2, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -178,6 +178,7 @@ function QuestionsPage() {
                     </Button>
                   }
                 >
+                  <DropdownMenuItem onClick={() => void navigate({ to: '/exam/$setId', params: { setId: s.id } })}><Clock />{t('startExam')}</DropdownMenuItem>
                   <DropdownMenuItem
                     className="text-destructive"
                     onClick={async () => {

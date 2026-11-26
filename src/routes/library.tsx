@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { FolderOpen, Loader2, MoreVertical, Plus, Search, Tag, Trash2, Wifi } from "lucide-react";
+import { FolderOpen, Layers, Loader2, MoreVertical, Plus, Search, Tag, Trash2, Wifi } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -25,6 +25,7 @@ import { Chip } from "@/components/doctor/FieldCard";
 import { FileIcon, formatSize } from "@/components/doctor/FileIcon";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { useUpload } from "@/components/doctor/useUpload";
+import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo } from "@/lib/db";
 import { ACCEPT } from "@/lib/extract";
 import { errorText, useI18n } from "@/lib/i18n";
@@ -97,6 +98,7 @@ function LibraryPage() {
   const [tag, setTag] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const { uploadMany, busy, stepLabel } = useUpload();
+  const flash = useFlashcardGeneration();
 
   const categories = useMemo(
     () => Array.from(new Set(docs.map((d) => d.category).filter(Boolean) as string[])).sort(),
@@ -123,8 +125,9 @@ function LibraryPage() {
   const onFiles = async (files: File[]) => {
     if (!files.length) return;
     const saved = await uploadMany(files);
-    if (saved.length === 1 && files.length === 1)
-      navigate({ to: "/doc/$docId", params: { docId: saved[0]!.id }, search: { q: undefined } });
+    const first = saved[0];
+    if (first && saved.length === 1 && files.length === 1)
+      navigate({ to: "/doc/$docId", params: { docId: first.id }, search: { q: undefined } });
     else if (saved.length > 1) navigate({ to: "/library" });
   };
 
@@ -199,6 +202,7 @@ function LibraryPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem disabled={flash.busy} onClick={() => void flash.generate(d)}><Layers />{t(flash.busy ? 'generatingFlashcards' : 'genFlashcards')}</DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => navigate({ to: "/doc/$docId", params: { docId: d.id }, search: { q: undefined } })}
                   >

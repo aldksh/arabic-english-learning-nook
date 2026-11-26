@@ -322,7 +322,8 @@ Return JSON only.`,
     ],
   });
   if (!raw || typeof raw.answer !== "string") throw new GeminiError("parse");
-  const sources = Array.isArray(raw.sources) ? raw.sources.filter((s): s is string => typeof s === "string") : [];
-  const found = raw.found !== false && sources.length > 0;
+  const allowed = new Set(chunks.map(c => c.id));
+  const sources = Array.isArray(raw.sources) ? raw.sources.filter((s): s is string => typeof s === "string").map(s => s.trim().replace(/^\[|\]$/g, '')).filter(s => allowed.has(s)) : [];
+  const found = raw.found === true && sources.length > 0;
   return { found, answer: raw.answer.replace(/[⟦⟧]/g, "").trim(), sources: found ? sources : [] };
 }

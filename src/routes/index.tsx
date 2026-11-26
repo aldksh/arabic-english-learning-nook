@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MoreSheet } from "@/components/doctor/BottomNav";
 import { useI18n } from "@/lib/i18n";
-import { useDocs, useSets } from "@/lib/queries";
+import { useDecks, useDocs, useExams, useSets } from "@/lib/queries";
+import { countDue } from "@/lib/srs";
 import logo from "@/assets/logo.webp";
 import robot from "@/assets/robot.webp";
 
@@ -62,6 +63,10 @@ function Home() {
   const [menu, setMenu] = useState(false);
   const docs = useDocs().data ?? [];
   const sets = useSets().data ?? [];
+  const decks = useDecks().data ?? [];
+  const exams = useExams().data ?? [];
+  const due = countDue(decks, Date.now());
+  const latest = exams[0];
   const taken = sets.filter((s) => typeof s.lastScore === "number");
   const pct = taken.length
     ? Math.round((taken.reduce((a, s) => a + (s.lastScore ?? 0), 0) / taken.length) * 100)
@@ -173,6 +178,10 @@ function Home() {
         </div>
       </section>
 
+      <section className="mt-4 grid gap-3 border-t border-night-foreground/15 pt-4">
+        <Link to="/flashcards" className="flex items-center justify-between gap-3 py-2 font-bold"><span>{t('progressDue')}</span><span className="text-gold">{due} <ChevronRight className="inline size-4 rtl:rotate-180" /></span></Link>
+        {latest ? <Link to="/results/$examId" params={{ examId: latest.id }} className="flex items-center justify-between gap-3 py-2 font-bold"><span>{t('latestExam')}</span><span className="text-gold">{Math.round(latest.score * 100)}% <ChevronRight className="inline size-4 rtl:rotate-180" /></span></Link> : <p className="text-sm text-night-muted">{t('noExamYet')}</p>}
+      </section>
       <MoreSheet open={menu} onOpenChange={setMenu} />
     </main>
   );

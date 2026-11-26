@@ -80,7 +80,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#14123a" },
+      { name: "theme-color", content: "#11164a" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "The Doctor" },
       { title: "The Doctor — AI study assistant" },
       { name: "description", content: "Turn any study file into explanations, practice questions and revision plans." },
       { property: "og:title", content: "The Doctor — AI study assistant" },

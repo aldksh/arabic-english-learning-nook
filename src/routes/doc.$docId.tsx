@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bookmark, ExternalLink, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
+import { Bookmark, ExternalLink, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -26,6 +26,7 @@ import { FileIcon, formatSize } from "@/components/doctor/FileIcon";
 import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { Markdown } from "@/components/doctor/Markdown";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
+import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
 import { printSection } from "@/lib/export";
 import { docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
@@ -92,6 +93,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
   const { t, dir } = useI18n();
   const navigate = useNavigate();
   const refresh = useRefresh();
+  const flash = useFlashcardGeneration();
   const msgs = useMessages(doc.id).data ?? [];
   const notes = useNotes(doc.id).data ?? [];
   const [input, setInput] = useState("");
@@ -185,6 +187,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={flash.busy} onClick={() => void flash.generate(doc)}><Layers />{t(flash.busy ? 'generatingFlashcards' : 'genFlashcards')}</DropdownMenuItem>
               {doc.blob && (
                 <DropdownMenuItem onClick={openOriginal}>
                   <ExternalLink /> {t("viewOriginal")}

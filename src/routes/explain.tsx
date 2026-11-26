@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AskFiles } from "@/components/doctor/AskFiles";
 import { DocSelect } from "@/components/doctor/DocSelect";
 import { Chip } from "@/components/doctor/FieldCard";
 import { FileIcon } from "@/components/doctor/FileIcon";
@@ -38,7 +40,7 @@ const EXAMPLES: { label: DictKey; prompt: DictKey }[] = [
 ];
 
 function ExplainPage() {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const navigate = useNavigate();
   const docs = useDocs().data ?? [];
   const [docId, setDocId] = useState("");
@@ -61,8 +63,9 @@ function ExplainPage() {
   const onFiles = async (files: File[]) => {
     if (!files.length) return;
     const saved = await uploadMany(files);
-    if (saved.length === 1 && files.length === 1)
-      navigate({ to: "/doc/$docId", params: { docId: saved[0]!.id }, search: { q: t("promptIntro") } });
+    const first = saved[0];
+    if (first && saved.length === 1 && files.length === 1)
+      navigate({ to: "/doc/$docId", params: { docId: first.id }, search: { q: t("promptIntro") } });
     else if (saved.length > 1) navigate({ to: "/library" });
   };
 
@@ -74,11 +77,18 @@ function ExplainPage() {
       </div>
       <Panel>
         <KeyNotice />
-        <button
+        <Tabs defaultValue="explain" dir={dir}>
+          <TabsList className="mb-5 grid h-12 w-full grid-cols-2 bg-secondary">
+            <TabsTrigger value="explain" className="h-full whitespace-normal font-bold">{t('modeExplain')}</TabsTrigger>
+            <TabsTrigger value="ask" className="h-full whitespace-normal font-bold">{t('modeAsk')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="ask"><AskFiles /></TabsContent>
+          <TabsContent value="explain">
+        <Button variant="ghost"
           type="button"
           disabled={busy}
           onClick={() => input.current?.click()}
-          className="flex w-full flex-col items-center rounded-3xl border-2 border-dashed border-primary/35 bg-card p-6 text-center shadow-card transition-colors hover:border-primary/70"
+          className="flex h-auto w-full flex-col items-center whitespace-normal rounded-3xl border-2 border-dashed border-primary/35 bg-card p-6 text-center shadow-card transition-colors hover:border-primary/70"
         >
           <span className="grid size-16 place-items-center rounded-full bg-secondary text-primary">
             {busy ? <Loader2 className="size-8 animate-spin" /> : <CloudUpload className="size-8" />}
@@ -88,7 +98,7 @@ function ExplainPage() {
           <span className="mt-4 inline-flex h-11 items-center rounded-full bg-gradient-primary px-8 font-extrabold text-primary-foreground shadow-lift">
             {t("chooseFile")}
           </span>
-        </button>
+        </Button>
         <input
           ref={input}
           type="file"
@@ -127,7 +137,7 @@ function ExplainPage() {
             placeholder={t("askAnyQuestion")}
             className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
           />
-          <Button type="submit" variant="glow" size="icon" className="size-10 shrink-0 rounded-full" aria-label="Send">
+          <Button type="submit" variant="glow" size="icon" className="size-10 shrink-0 rounded-full" aria-label={t('askTitle')}>
             <Send className="rtl:-scale-x-100" />
           </Button>
         </form>
@@ -162,6 +172,8 @@ function ExplainPage() {
             </div>
           </>
         )}
+          </TabsContent>
+        </Tabs>
       </Panel>
     </main>
   );

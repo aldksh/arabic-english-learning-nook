@@ -36,3 +36,6 @@ use the editor.
 - All UI strings come from `src/lib/i18n-dict.ts` (English + Arabic, RTL); add every new string in both languages.
 - Pages share `PageHeader` (night-sky header) + `Panel` (light rounded content sheet) from `src/components/doctor/`.
 - AI explanations follow `STUDY_FORMAT` in `src/lib/gemini.ts` (`> [!TAG]` callouts, `==highlight==`), rendered by the `remarkStudy` plugin in `src/lib/study-markdown.ts`; change both together so the markup always becomes styled boxes.
+- File-grounded chat lives in `AskFiles`, validates citations against supplied chunks, and persists scoped history in IndexedDB so answers never expose invented file sources.
+- Home-screen installation is manifest-only through `InstallApp`; do not register an app-shell service worker unless offline use is explicitly requested, to keep previews fresh.
+- Exam drafts are keyed by question set; completed result IDs include the draft start timestamp so retakes preserve previous results.

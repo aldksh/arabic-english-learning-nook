@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { CheckCircle2, Loader2, Sparkles, Trophy, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Printer, Sparkles, Trophy, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -83,7 +83,7 @@ function Results({ result }: { result: ExamResult }) {
       {(result.feedback?.[i] || q.explanation) && <div className="mt-3 text-sm"><Markdown>{result.feedback?.[i] || q.explanation || ''}</Markdown></div>}
       {result.marks[i] === null && <div className="mt-3"><p className="text-sm font-bold">{t('needsMarking')}</p><div className="mt-2 flex gap-2"><Button variant="soft" disabled={busy} onClick={() => void mark(i, true)}>{t('markRight')}</Button><Button variant="outline" disabled={busy} onClick={() => void mark(i, false)}>{t('markWrong')}</Button></div></div>}
     </article>)}</div>
-    <div className="mt-5 grid gap-3"><PrintMenu title={result.title} questions={result.questions} />
+    <div className="mt-5 grid gap-3"><PrintMenu title={result.title} questions={result.questions} trigger={<Button variant="soft" className="w-full"><Printer />{t('printOptions')}</Button>} />
       <Button asChild variant="glow"><Link to="/exam/$setId" params={{ setId: result.setId }}>{t('retakeExam')}</Link></Button>
       <Button asChild variant="soft"><Link to="/questions">{t('backToQuestions')}</Link></Button>
     </div>

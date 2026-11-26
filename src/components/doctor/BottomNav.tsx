@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookOpenText, CalendarCheck, CircleHelp, Grid2x2, House, Info, Library, Settings, WandSparkles } from "lucide-react";
+import { BookOpenText, CalendarCheck, CircleHelp, Grid2x2, House, Info, Layers, Library, RotateCcw, Settings, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useI18n } from "@/lib/i18n";
@@ -11,7 +11,7 @@ function activeTab(path: string): Tab {
   if (path === "/") return "home";
   if (path.startsWith("/library")) return "library";
   if (path.startsWith("/explain") || path.startsWith("/doc")) return "explain";
-  if (path.startsWith("/questions") || path.startsWith("/quiz")) return "questions";
+  if (path.startsWith("/questions") || path.startsWith("/quiz") || path.startsWith('/exam') || path.startsWith('/results')) return "questions";
   return "more";
 }
 
@@ -19,6 +19,8 @@ export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange:
   const { t, dir } = useI18n();
   const [about, setAbout] = useState(false);
   const items = [
+    { to: "/flashcards" as const, label: t("navFlashcards"), Icon: Layers, cls: "bg-tile-blue" },
+    { to: "/mistakes" as const, label: t("navMistakes"), Icon: RotateCcw, cls: "bg-tile-green" },
     { to: "/similar" as const, label: t("navSimilar"), Icon: WandSparkles, cls: "bg-tile-purple" },
     { to: "/plan" as const, label: t("navPlan"), Icon: CalendarCheck, cls: "bg-tile-orange" },
     { to: "/settings" as const, label: t("navSettings"), Icon: Settings, cls: "bg-tile-blue" },

@@ -8,7 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import { Chip } from '@/components/doctor/FieldCard';
 import { PageHeader, Panel } from '@/components/doctor/PageHeader';
 import { QuestionInput } from '@/components/doctor/QuestionInput';
-import { repo, uid } from '@/lib/db';
+import { repo } from '@/lib/db';
 import { EXAM_MINUTES, formatClock, gradeExam, suggestMinutes } from '@/lib/exam';
 import { saveExam } from '@/lib/exam-save';
 import { useI18n } from '@/lib/i18n';
@@ -61,7 +61,7 @@ function Exam({ set }: { set: QuestionSet }) {
     try {
       await saving.current;
       const marks = gradeExam(current.questions, current.answers);
-      const result = await saveExam({ id: current.id + '-result', setId: current.setId, title: current.title,
+       const result = await saveExam({ id: `${current.setId}-${current.startedAt}-result`, setId: current.setId, title: current.title,
         questions: current.questions, answers: current.answers, marks, minutes: current.minutes,
         usedSec: Math.min(current.minutes * 60, Math.floor((Date.now() - current.startedAt) / 1000)),
         analyzed: false, score: 0, createdAt: Date.now() });
@@ -92,16 +92,12 @@ function Exam({ set }: { set: QuestionSet }) {
     const now = Date.now();
     const next: ExamDraft = { id: set.id, setId: set.id, title: set.title, questions: set.questions,
       minutes, startedAt: now, deadline: now + minutes * 60000, answers: set.questions.map(() => ''), index: 0 };
-    // A unique result id is retained while a draft survives reloads.
-    next.id = uid();
-    // Storage is indexed by set id; use a stable result identifier derived from start time instead.
-    next.id = set.id;
     try { await repo.putDraft(next); latest.current = next; setDraft(next); setRemaining(minutes * 60); }
     catch { toast.error(t('err_storage')); } finally { setBusy(false); }
   };
   const q = draft?.questions[draft.index];
   const answered = draft?.answers.filter(a => a.trim()).length ?? 0;
-  return <main><PageHeader title={t('examMode')} subtitle={set.title} image={draft ? undefined : target} /><Panel>
+  return <main><PageHeader title={t('examMode')} subtitle={set.title} {...(!draft ? { image: target } : {})} /><Panel>
     {!ready ? <Loader2 className="mx-auto animate-spin" /> : !draft ? <>
       <h2 className="mb-3 font-extrabold">{t('examMinutes')}</h2>
       <div className="grid grid-cols-4 gap-2">{EXAM_MINUTES.map(m => <Chip key={m} active={minutes === m} onClick={() => setMinutes(m)}>{m}</Chip>)}</div>
