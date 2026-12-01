@@ -36,7 +36,7 @@ const TYPES: QuestionType[] = ["mcq", "tf", "short", "essay", "blank"];
 const DIFFS: Difficulty[] = ["easy", "medium", "hard"];
 
 function QuestionsPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const refresh = useRefresh();
   const docs = useDocs().data ?? [];
@@ -156,7 +156,10 @@ function QuestionsPage() {
                   {typeof s.lastScore === "number" ? `${Math.round(s.lastScore * 100)}%` : s.questions.length}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-extrabold" dir="auto">
+                  <p
+                    className={`whitespace-normal font-extrabold [overflow-wrap:anywhere] ${lang === "ar" ? "text-right" : "text-left"}`}
+                    dir="auto"
+                  >
                     {s.title}
                   </p>
                   <p className="text-xs font-semibold text-muted-foreground">
