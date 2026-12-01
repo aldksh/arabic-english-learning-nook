@@ -7,7 +7,7 @@ const QUESTION_SCHEMA = {
   items: {
     type: "OBJECT",
     properties: {
-      type: { type: "STRING", enum: ["mcq", "tf", "short", "blank"] },
+      type: { type: "STRING", enum: ["mcq", "tf", "short", "essay", "blank"] },
       question: { type: "STRING" },
       options: { type: "ARRAY", items: { type: "STRING" } },
       answer: { type: "STRING" },
@@ -21,6 +21,7 @@ const TYPE_RULES = `Question type rules:
 - "mcq": exactly 4 options in "options"; "answer" must be the exact text of the correct option.
 - "tf": a statement; "options" = ["True","False"]; "answer" is "True" or "False".
 - "short": a question needing a 1–3 sentence answer; "answer" is the model answer.
+- "essay": an open-ended explain, discuss or compare question requiring several paragraphs; "answer" is a structured model essay grounded in the file. Do not include options for "essay" or "short".
 - "blank": a sentence with "_____" marking the missing word(s); "answer" is the missing word(s).
 Every question has a one-sentence "explanation" of why the answer is correct.`;
 
@@ -33,7 +34,7 @@ export function cleanQuestions(raw: unknown): Question[] {
     q.answer = stripMarks(q.answer);
     if (Array.isArray(q.options)) q.options = q.options.map((o) => (typeof o === "string" ? stripMarks(o) : o));
     if (typeof q.explanation === "string") q.explanation = stripMarks(q.explanation);
-    const type: QuestionType = (["mcq", "tf", "short", "blank"] as const).includes(q.type as QuestionType)
+    const type: QuestionType = (["mcq", "tf", "short", "essay", "blank"] as const).includes(q.type as QuestionType)
       ? (q.type as QuestionType)
       : "short";
     let options = Array.isArray(q.options) ? q.options.filter((o) => typeof o === "string" && o.trim()) : undefined;
@@ -45,6 +46,7 @@ export function cleanQuestions(raw: unknown): Question[] {
       if (hit) q.answer = hit;
       else continue;
     }
+    if (!q.question.trim() || !q.answer.trim()) continue;
     out.push({
       type,
       question: q.question.trim(),
@@ -58,10 +60,19 @@ export function cleanQuestions(raw: unknown): Question[] {
 }
 
 export async function generateQuestions(doc: StudyDoc, types: QuestionType[], count: number, difficulty: Difficulty) {
-  const raw = await generateJson<unknown>({
+  const selected = [...new Set(types)];
+  if (!selected.length || !Number.isInteger(count) || count < selected.length) throw new GeminiError("bad_request");
+  const quotas = selected.map((type, i) => ({ type, count: Math.floor(count / selected.length) + (i < count % selected.length ? 1 : 0) }));
+  const questions: Question[] = [];
+  const seen = new Set<string>();
+  const request = async (needed: typeof quotas) => {
+    const raw = await generateJson<unknown>({
     system:
       "You are an expert university examiner. Write exam questions ONLY from the given study file. Write the questions in the same language as the file.",
-    json: { schema: QUESTION_SCHEMA },
+    json: { schema: {
+      ...QUESTION_SCHEMA,
+      items: { ...QUESTION_SCHEMA.items, properties: { ...QUESTION_SCHEMA.items.properties, type: { type: "STRING", enum: needed.map(item => item.type) } } },
+    } },
     temperature: 0.7,
     contents: [
       {
@@ -70,8 +81,10 @@ export async function generateQuestions(doc: StudyDoc, types: QuestionType[], co
           {
             text: `${docContext(doc.name, doc.text)}
 
-Write exactly ${count} ${difficulty} questions covering the whole file evenly.
-Allowed types: ${types.join(", ")} (mix them fairly).
+Write exactly ${needed.reduce((sum, item) => sum + item.count, 0)} ${difficulty} questions covering the whole file evenly.
+Required counts by type (do not omit or substitute any type): ${needed.map(item => `${item.type}: ${item.count}`).join(", ")}.
+Allowed types: ${needed.map(item => item.type).join(", ")} ONLY.
+${questions.length ? `Do not repeat these already generated questions:\n${questions.map(q => q.question).join("\n")}` : ""}
 ${TYPE_RULES}
 Return a JSON array only.`,
           },
@@ -79,7 +92,29 @@ Return a JSON array only.`,
       },
     ],
   });
-  return cleanQuestions(raw);
+    return cleanQuestions(raw);
+  };
+  // Repair omitted types rather than silently saving an incomplete, choice-only set.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const needed = quotas.map(item => ({ ...item, count: item.count - questions.filter(q => q.type === item.type).length })).filter(item => item.count > 0);
+    if (!needed.length) return questions;
+    let batch: Question[];
+    try {
+      batch = await request(needed);
+    } catch (error) {
+      if (error instanceof GeminiError && error.kind === "parse") continue;
+      throw error;
+    }
+    for (const q of batch) {
+      const quota = quotas.find(item => item.type === q.type);
+      const key = q.question.trim().toLowerCase();
+      if (!quota || seen.has(key) || questions.filter(item => item.type === q.type).length >= quota.count) continue;
+      seen.add(key);
+      questions.push(q);
+    }
+  }
+  if (questions.length !== count) throw new GeminiError("parse");
+  return questions;
 }
 
 export async function generateSimilar(refText: string, doc: StudyDoc, count: number) {

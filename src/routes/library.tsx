@@ -185,11 +185,11 @@ function LibraryPage() {
                 className="flex min-w-0 flex-1 items-center gap-3"
               >
                 <FileIcon kind={d.kind} />
-                <div className="min-w-0">
-                  <p className="truncate font-extrabold" dir="auto">
+                <div className="min-w-0 flex-1 text-start">
+                  <p className={`whitespace-normal font-extrabold [overflow-wrap:anywhere] ${lang === "ar" ? "text-right" : "text-left"}`} dir="auto">
                     {d.name}
                   </p>
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="break-words text-xs font-semibold text-muted-foreground">
                     {formatSize(d.size)} · {fmtDate(d.updatedAt)}
                     {d.category ? ` · ${d.category}` : ""}
                   </p>

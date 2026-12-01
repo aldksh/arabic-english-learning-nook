@@ -23,7 +23,7 @@ export type ChatMessage = {
 
 export type Note = { id: string; docId: string; text: string; createdAt: number };
 
-export type QuestionType = "mcq" | "tf" | "short" | "blank";
+export type QuestionType = "mcq" | "tf" | "short" | "essay" | "blank";
 export type Difficulty = "easy" | "medium" | "hard";
 
 export type Question = {

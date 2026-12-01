@@ -3,6 +3,7 @@ import { Check, CheckCircle2, Loader2, Printer, RotateCcw, Trophy, X, XCircle } 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { repo } from "@/lib/db";
@@ -61,7 +62,8 @@ function Quiz({ set }: { set: QuestionSet }) {
   const [done, setDone] = useState(false);
 
   const total = set.questions.length;
-  const q = set.questions[idx]!;
+  const q = set.questions[idx];
+  if (!q) return null;
   const answered = checked === true || checked === false;
 
   const check = (value = given) => {
@@ -207,14 +209,22 @@ function Quiz({ set }: { set: QuestionSet }) {
                 if (checked === undefined && given.trim()) check();
               }}
             >
-              <Input
+              {q.type === "short" || q.type === "essay" ? <Textarea
+                aria-label={t("typeAnswer")}
+                value={given}
+                onChange={(e) => setGiven(e.target.value)}
+                disabled={checked !== undefined}
+                dir="auto"
+                placeholder={t("typeAnswer")}
+                className={q.type === "essay" ? "min-h-56 rounded-2xl bg-chip" : "min-h-28 rounded-2xl bg-chip"}
+              /> : <Input
                 value={given}
                 onChange={(e) => setGiven(e.target.value)}
                 disabled={checked !== undefined}
                 dir="auto"
                 placeholder={t("typeAnswer")}
                 className="h-12 rounded-2xl bg-chip"
-              />
+              />}
               {checked === undefined && (
                 <Button type="submit" variant="glow" size="pill" disabled={!given.trim()}>
                   {t("checkAnswer")}
@@ -236,7 +246,7 @@ function Quiz({ set }: { set: QuestionSet }) {
                 </p>
               )}
               <p className="mt-1">
-                <b>{q.type === "short" ? t("modelAnswer") : t("correctAnswer")}:</b> {display(q.answer, t)}
+                <b>{q.type === "short" || q.type === "essay" ? t("modelAnswer") : t("correctAnswer")}:</b> {display(q.answer, t)}
               </p>
               {q.explanation && <p className="mt-1 text-muted-foreground">{q.explanation}</p>}
               {checked === null && (

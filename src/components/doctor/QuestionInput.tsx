@@ -17,6 +17,6 @@ export function QuestionInput({ question, value, onChange, disabled = false }: {
       <span className="grid size-6 shrink-0 place-items-center rounded-full border border-current text-xs">{i + 1}</span>
       <span dir="auto" className="min-w-0 break-words">{question.type === 'tf' ? t(option === 'True' ? 'trueLabel' : 'falseLabel') : option}</span>
     </Button>)}</div> : <Textarea aria-label={t('typeAnswer')} placeholder={t('typeAnswer')}
-      value={value} onChange={e => onChange(e.target.value)} disabled={disabled} dir="auto" className="min-h-28 bg-card" />}
+      value={value} onChange={e => onChange(e.target.value)} disabled={disabled} dir="auto" className={question.type === 'essay' ? 'min-h-56 bg-card' : 'min-h-28 bg-card'} />}
   </div>;
 }

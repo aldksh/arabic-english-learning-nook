@@ -39,3 +39,4 @@ use the editor.
 - File-grounded chat lives in `AskFiles`, validates citations against supplied chunks, and persists scoped history in IndexedDB so answers never expose invented file sources.
 - Home-screen installation is manifest-only through `InstallApp`; do not register an app-shell service worker unless offline use is explicitly requested, to keep previews fresh.
 - Exam drafts are keyed by question set; completed result IDs include the draft start timestamp so retakes preserve previous results.
+- Question generation validates per-type quotas and repairs omissions before saving; essay and short-answer questions use free-text controls across practice and exam views so selected written types cannot silently become multiple choice.

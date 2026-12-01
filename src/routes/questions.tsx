@@ -32,7 +32,7 @@ export const Route = createFileRoute("/questions")({
 });
 
 const COUNTS = [5, 10, 15, 20, 30, 50];
-const TYPES: QuestionType[] = ["mcq", "tf", "short", "blank"];
+const TYPES: QuestionType[] = ["mcq", "tf", "short", "essay", "blank"];
 const DIFFS: Difficulty[] = ["easy", "medium", "hard"];
 
 function QuestionsPage() {
@@ -42,7 +42,7 @@ function QuestionsPage() {
   const docs = useDocs().data ?? [];
   const sets = useSets().data ?? [];
   const [docId, setDocId] = useState("");
-  const [types, setTypes] = useState<QuestionType[]>(["mcq", "tf"]);
+  const [types, setTypes] = useState<QuestionType[]>(TYPES);
   const [count, setCount] = useState(10);
   const [diff, setDiff] = useState<Difficulty>("medium");
   const [busy, setBusy] = useState(false);
@@ -109,7 +109,7 @@ function QuestionsPage() {
           <FieldCard icon={ListChecks} title={t("genTypes")} tone="blue">
             <div className="grid grid-cols-2 gap-2">
               {TYPES.map((ty) => (
-                <Chip key={ty} active={types.includes(ty)} onClick={() => toggleType(ty)} className="h-11 rounded-2xl text-[13px]">
+                <Chip key={ty} active={types.includes(ty)} onClick={() => toggleType(ty)} className="min-h-11 h-auto whitespace-normal rounded-2xl px-2 py-2 text-[13px]">
                   {t(`type_${ty}`)}
                 </Chip>
               ))}

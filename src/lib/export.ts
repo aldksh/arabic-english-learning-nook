@@ -52,7 +52,7 @@ export function questionsHtml(
               .map((o) => (withAnswers && o === q.answer ? `<li class="right">${esc(o)} ✔</li>` : `<li>${esc(o)}</li>`))
               .join("")}</ol>`
           : !withAnswers
-            ? `<div class="line"></div>${q.type === "short" ? `<div class="line"></div>` : ""}`
+            ? `<div class="line"></div>`.repeat(q.type === "essay" ? 8 : q.type === "short" ? 2 : 1)
             : "";
       const ans = withAnswers
         ? `<div class="ans"><b>${esc(labels.answer)}: ${esc(q.answer)}</b>${q.explanation ? `<div class="exp">${esc(q.explanation)}</div>` : ""}</div>`
