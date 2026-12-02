@@ -73,7 +73,7 @@ export function KeyTroubleshoot({
             {test.detail && (
               <div>
                 <p className="mb-1 text-xs font-extrabold uppercase tracking-wide text-muted-foreground">{t("troubleGoogleSaid")}</p>
-                <p dir="ltr" className="break-words rounded-xl bg-muted p-2 text-start font-mono text-[11px] text-muted-foreground">
+                <p dir="ltr" className="break-words rounded-xl bg-muted p-2 text-start font-mono text-xs text-muted-foreground">
                   {test.detail.slice(0, 400)}
                 </p>
               </div>

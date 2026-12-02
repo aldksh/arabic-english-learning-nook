@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Current request: larger regular-weight text throughout the app and fully aligned, wrapping Questions file picker and saved sets; verified English/Arabic at 320px, 390px, and desktop, with page tests passing.
+
 - [x] Current request: keep Library file names contained and aligned in English/Arabic; generate selected essay and short-answer questions reliably (45 tests passed; phone/desktop flow checked with mocked Gemini responses).
 
 - [ ] Flashcards: generate 15–30 cards from a Library file, flip/swipe study, spaced repetition (again = soon, knew = 1/3/7 days), decks saved on device, "cards due today" on Home progress

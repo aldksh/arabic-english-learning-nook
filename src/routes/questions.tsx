@@ -109,7 +109,7 @@ function QuestionsPage() {
           <FieldCard icon={ListChecks} title={t("genTypes")} tone="blue">
             <div className="grid grid-cols-2 gap-2">
               {TYPES.map((ty) => (
-                <Chip key={ty} active={types.includes(ty)} onClick={() => toggleType(ty)} className="min-h-11 h-auto whitespace-normal rounded-2xl px-2 py-2 text-[13px]">
+                <Chip key={ty} active={types.includes(ty)} onClick={() => toggleType(ty)} className="min-h-12 h-auto min-w-0 whitespace-normal rounded-2xl px-2 py-2 text-sm">
                   {t(`type_${ty}`)}
                 </Chip>
               ))}
@@ -129,7 +129,7 @@ function QuestionsPage() {
           <FieldCard icon={BarChart3} title={t("genDifficulty")} tone="green">
             <div className="grid grid-cols-3 gap-2">
               {DIFFS.map((d) => (
-                <Chip key={d} active={diff === d} onClick={() => setDiff(d)}>
+                <Chip key={d} active={diff === d} onClick={() => setDiff(d)} className="h-auto min-h-11 min-w-0 whitespace-normal px-2 py-2">
                   {t(`diff_${d}`)}
                 </Chip>
               ))}
@@ -147,7 +147,7 @@ function QuestionsPage() {
         ) : (
           <ul className="grid gap-2.5">
             {sets.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 rounded-3xl bg-card p-3 shadow-card">
+              <li key={s.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-3xl bg-card p-3 shadow-card">
                 <span
                   className={`grid size-12 shrink-0 place-items-center rounded-2xl font-display text-sm font-black ${
                     typeof s.lastScore === "number" ? "bg-gradient-gold text-gold-foreground" : "bg-secondary text-secondary-foreground"
@@ -155,7 +155,7 @@ function QuestionsPage() {
                 >
                   {typeof s.lastScore === "number" ? `${Math.round(s.lastScore * 100)}%` : s.questions.length}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className={`min-w-0 ${lang === "ar" ? "text-right" : "text-left"}`}>
                   <p
                     className={`whitespace-normal font-extrabold [overflow-wrap:anywhere] ${lang === "ar" ? "text-right" : "text-left"}`}
                     dir="auto"
@@ -167,6 +167,7 @@ function QuestionsPage() {
                     {s.source === "similar" ? ` · ${t("navSimilar")}` : s.difficulty ? ` · ${t(`diff_${s.difficulty}`)}` : ""}
                   </p>
                 </div>
+                <div className="col-span-2 flex items-center justify-end gap-2 border-t border-border pt-3">
                 <Button asChild size="sm" variant="glow" className="rounded-full">
                   <Link to="/quiz/$quizId" params={{ quizId: s.id }}>
                     <Play /> {t("startQuiz")}
@@ -193,6 +194,7 @@ function QuestionsPage() {
                     <Trash2 /> {t("delete")}
                   </DropdownMenuItem>
                 </PrintMenu>
+                </div>
               </li>
             ))}
           </ul>

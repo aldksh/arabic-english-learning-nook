@@ -32,10 +32,10 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
         )}
         {action}
       </div>
-      <div className="mt-2 flex items-center gap-3">
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0 flex-1 animate-rise">
-          <h1 className="line-clamp-2 break-words font-display text-[2rem] font-black leading-tight text-night-foreground" dir="auto">{title}</h1>
-          {subtitle && <p className="mt-1 text-[0.95rem] font-semibold text-night-muted">{subtitle}</p>}
+          <h1 className="break-words font-display text-[2rem] font-normal leading-snug text-night-foreground" dir="auto">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm font-normal text-night-muted">{subtitle}</p>}
         </div>
         {image && (
           <img
@@ -43,7 +43,7 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
             alt=""
             width={128}
             height={128}
-            className="size-28 shrink-0 animate-float object-contain drop-shadow-[0_10px_25px_oklch(0.6_0.25_290/0.45)]"
+            className="size-24 shrink-0 animate-float object-contain min-[360px]:size-28 drop-shadow-[0_10px_25px_oklch(0.6_0.25_290/0.45)]"
           />
         )}
       </div>

@@ -109,7 +109,7 @@ function Home() {
 
       <section className="relative mt-5 overflow-hidden rounded-[2rem] border border-night-foreground/10 bg-glass p-5">
         <div className="pointer-events-none absolute -end-10 -top-10 size-48 rounded-full bg-primary-glow/40 blur-3xl" />
-        <div className="relative flex items-end gap-2">
+        <div className="relative grid grid-cols-1 items-end gap-2 min-[360px]:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0 flex-1 pb-2">
             <h2 className="font-display text-[1.6rem] font-black leading-[1.15]">
               {t("heroLine1")}
@@ -118,14 +118,14 @@ function Home() {
               <br />
               <span className="text-gold-gradient">{t("heroLine3")}</span>
             </h2>
-            <p className="mt-2 text-[0.85rem] font-semibold text-night-muted">{t("heroSub")}</p>
+            <p className="mt-2 text-sm font-normal text-night-muted">{t("heroSub")}</p>
           </div>
           <img
             src={robot}
             alt=""
             width={160}
             height={160}
-            className="-mb-2 size-40 shrink-0 animate-float object-contain drop-shadow-[0_12px_30px_oklch(0.6_0.25_290/0.6)]"
+            className="-mb-2 size-28 shrink-0 justify-self-end animate-float object-contain min-[360px]:size-32 drop-shadow-[0_12px_30px_oklch(0.6_0.25_290/0.6)]"
           />
         </div>
         <Button asChild variant="hero" size="xl" className="relative mt-4 w-full">
@@ -146,15 +146,15 @@ function Home() {
             <span className="grid size-11 place-items-center rounded-2xl bg-night-foreground/20 text-night-foreground">
               <Icon className="size-6" />
             </span>
-            <span className="text-[11px] font-extrabold leading-tight text-night-foreground">{label}</span>
+            <span className="min-w-0 break-words text-xs font-normal leading-snug text-night-foreground">{label}</span>
           </Link>
         ))}
       </div>
 
       <section className="mt-5 rounded-[2rem] border border-night-foreground/10 bg-glass p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-black">{t("yourProgress")}</h2>
-          <Link to="/questions" className="flex items-center gap-0.5 text-sm font-bold text-gold">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <h2 className="min-w-0 font-display text-lg font-normal">{t("yourProgress")}</h2>
+          <Link to="/questions" className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-gold">
             {t("viewDetails")} <ChevronRight className="size-4 rtl:rotate-180" />
           </Link>
         </div>

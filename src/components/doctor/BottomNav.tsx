@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BookOpenText, CalendarCheck, CircleHelp, Grid2x2, House, Info, Layers, Library, RotateCcw, Settings, WandSparkles } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useI18n } from "@/lib/i18n";
 import { AboutDialog } from "./AboutDialog";
@@ -88,7 +89,7 @@ export function BottomNav() {
         >
           <Icon className="size-5" strokeWidth={active ? 2.5 : 2} />
         </span>
-        <span className={`text-[11px] font-bold ${active ? "text-gold" : "text-night-muted"}`}>{label}</span>
+        <span className={`text-xs font-normal ${active ? "text-gold" : "text-night-muted"}`}>{label}</span>
       </span>
     );
   };
@@ -101,9 +102,9 @@ export function BottomNav() {
           <Link to="/library" aria-label={t("navLibrary")}>{item("library", t("navLibrary"), Library)}</Link>
           <Link to="/explain" aria-label={t("navExplain")}>{item("explain", t("navExplain"), BookOpenText)}</Link>
           <Link to="/questions" aria-label={t("navQuestions")}>{item("questions", t("navQuestions"), CircleHelp)}</Link>
-          <button type="button" onClick={() => setMore(true)} aria-label={t("navMore")}>
+          <Button variant="ghost" className="h-auto min-h-0 p-0 hover:bg-transparent" type="button" onClick={() => setMore(true)} aria-label={t("navMore")}>
             {item("more", t("navMore"), Grid2x2)}
-          </button>
+          </Button>
         </div>
       </nav>
       <MoreSheet open={more} onOpenChange={setMore} />

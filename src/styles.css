@@ -13,6 +13,18 @@
 @theme inline {
   --font-sans: "Nunito", "Cairo", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Nunito", "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.6;
+  --font-weight-normal: 400;
+  --font-weight-medium: 400;
+  --font-weight-semibold: 400;
+  --font-weight-bold: 400;
+  --font-weight-extrabold: 400;
+  --font-weight-black: 400;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -201,10 +213,23 @@
     background: var(--night);
     color: var(--night-foreground);
     font-family: var(--font-sans);
+    font-weight: var(--font-weight-normal);
+    line-height: 1.6;
+    letter-spacing: 0;
     -webkit-tap-highlight-color: transparent;
+  }
+  html {
+    font-size: 16px;
+  }
+  body {
+    font-size: var(--text-base);
   }
   [dir="rtl"] body {
     font-family: "Cairo", "Nunito", ui-sans-serif, system-ui, sans-serif;
+  }
+  b,
+  strong {
+    font-weight: var(--font-weight-normal);
   }
 }
 
@@ -244,7 +269,7 @@
 }
 @utility font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 @utility stars {
   background-image:
@@ -310,7 +335,7 @@
 .prose-doctor {
   --md-accent: color-mix(in oklab, var(--primary-glow) 62%, var(--card-foreground));
   line-height: 1.75;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 .prose-doctor > :first-child {
   margin-top: 0;
@@ -319,7 +344,7 @@
 .prose-doctor h2,
 .prose-doctor h3,
 .prose-doctor h4 {
-  font-weight: 900;
+  font-weight: var(--font-weight-normal);
   line-height: 1.35;
   color: var(--md-accent);
 }
@@ -330,7 +355,7 @@
   border-bottom: 2px solid color-mix(in oklab, var(--gold) 70%, transparent);
 }
 .prose-doctor h2 {
-  font-size: 1.08rem;
+  font-size: 1.2rem;
   margin: 1.2em 0 0.55em;
   padding: 0.45em 0.8em;
   border-radius: 0.9rem;
@@ -338,7 +363,7 @@
   background: color-mix(in oklab, var(--primary-glow) 11%, var(--card));
 }
 .prose-doctor h3 {
-  font-size: 1rem;
+  font-size: var(--text-base);
   margin: 1em 0 0.4em;
   display: flex;
   align-items: center;
@@ -353,7 +378,7 @@
   background: var(--gold-deep);
 }
 .prose-doctor h4 {
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   margin: 0.8em 0 0.3em;
 }
 .prose-doctor p {
@@ -380,10 +405,10 @@
 }
 .prose-doctor ol > li::marker {
   color: var(--md-accent);
-  font-weight: 900;
+  font-weight: var(--font-weight-normal);
 }
 .prose-doctor strong {
-  font-weight: 800;
+  font-weight: var(--font-weight-normal);
   color: var(--md-accent);
 }
 .prose-doctor em {
@@ -392,7 +417,7 @@
 .prose-doctor mark {
   color: inherit;
   font-style: normal;
-  font-weight: 700;
+  font-weight: var(--font-weight-normal);
   padding: 0.05em 0.3em;
   border-radius: 0.35em;
   background: color-mix(in oklab, var(--gold) 42%, transparent);
@@ -402,7 +427,7 @@
 /* The professor's emphasis (!!text!!): red, stronger than the gold key-phrase highlight */
 .prose-doctor mark.prof,
 .file-text mark.prof {
-  font-weight: 800;
+  font-weight: var(--font-weight-normal);
   color: color-mix(in oklab, var(--prof) 78%, var(--card-foreground));
   background: color-mix(in oklab, var(--prof) 16%, transparent);
   border-bottom: 2px solid var(--prof);
@@ -442,7 +467,7 @@
   border-bottom: 1px solid var(--border);
 }
 .prose-doctor th {
-  font-weight: 800;
+  font-weight: var(--font-weight-normal);
   color: var(--primary-foreground);
   background: var(--gradient-primary, var(--primary));
 }
@@ -476,7 +501,7 @@
   margin-bottom: 0;
 }
 .prose-doctor .callout-title {
-  font-weight: 900;
+  font-weight: var(--font-weight-normal);
   color: color-mix(in oklab, var(--c) 72%, var(--card-foreground));
 }
 .prose-doctor .callout-definition {

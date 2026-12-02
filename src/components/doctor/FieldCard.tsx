@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 
 /** Glossy content card with a coloured icon badge and a title. */
 export function FieldCard({
@@ -25,13 +26,13 @@ export function FieldCard({
   return (
     <div className={`rounded-3xl bg-card p-4 text-card-foreground shadow-card ${className}`}>
       {title && (
-        <div className="mb-3 flex items-center gap-2.5">
+        <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5">
           {Icon && (
-            <span className={`grid size-8 place-items-center rounded-xl ${toneCls}`}>
+            <span className={`grid size-8 shrink-0 place-items-center rounded-xl ${toneCls}`}>
               <Icon className="size-4" />
             </span>
           )}
-          <h2 className="font-display text-base font-extrabold">{title}</h2>
+          <h2 className="min-w-0 break-words font-display text-base font-normal">{title}</h2>
         </div>
       )}
       {children}
@@ -52,8 +53,9 @@ export function Chip({
   className?: string;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={onClick}
       aria-pressed={active}
       className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold transition-all active:scale-95 ${
@@ -63,6 +65,6 @@ export function Chip({
       } ${className}`}
     >
       {children}
-    </button>
+    </Button>
   );
 }

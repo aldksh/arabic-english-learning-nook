@@ -14,19 +14,19 @@ export function DocSelect({
   onChange: (id: string) => void;
   placeholder: string;
 }) {
-  const { lang } = useI18n();
+  const { lang, dir } = useI18n();
   return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-14 w-full rounded-2xl border-border bg-chip px-3 text-start font-bold">
+    <Select value={value} onValueChange={onChange} dir={dir}>
+      <SelectTrigger className="h-auto min-h-14 w-full min-w-0 gap-2 whitespace-normal rounded-2xl border-border bg-chip px-3 py-3 text-start font-normal [&>span]:min-w-0 [&>span]:flex-1 [&>span]:line-clamp-none [&>svg]:shrink-0">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)]">
         {docs.map((d) => (
-          <SelectItem key={d.id} value={d.id}>
-            <span className="flex min-w-0 items-center gap-2">
-              <FileIcon kind={d.kind} size="sm" />
+          <SelectItem key={d.id} value={d.id} className="py-3 ps-3 pe-8 text-sm [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1 [&>span:first-child]:start-auto [&>span:first-child]:end-2">
+            <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2" dir={dir}>
+              <span className="shrink-0"><FileIcon kind={d.kind} size="sm" /></span>
               <span
-                className={`min-w-0 whitespace-normal break-words ${lang === "ar" ? "text-right" : "text-left"}`}
+                className={`min-w-0 whitespace-normal [overflow-wrap:anywhere] ${lang === "ar" ? "text-right" : "text-left"}`}
                 dir="auto"
               >
                 {d.name}
