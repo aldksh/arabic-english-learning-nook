@@ -166,7 +166,7 @@ function LibraryPage() {
 
   return (
     <main>
-      <PageHeader title={inSubject ? (subject === UNSORTED ? t("unsorted") : subject!) : t("libraryTitle")} subtitle={inSubject ? undefined : t("librarySub")} image={books}>
+      <PageHeader title={inSubject ? (subject === UNSORTED ? t("unsorted") : subject!) : t("libraryTitle")} {...(inSubject ? {} : { subtitle: t("librarySub") })} image={books}>
         <GeminiStatus />
       </PageHeader>
       <Panel>
