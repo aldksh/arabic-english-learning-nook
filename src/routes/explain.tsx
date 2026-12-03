@@ -161,10 +161,10 @@ function ExplainPage() {
                   to="/doc/$docId"
                   params={{ docId: d.id }}
                   search={{ q: undefined }}
-                  className="flex items-center gap-3 rounded-2xl bg-card p-2.5 shadow-card"
+                  className="flex min-w-0 items-center gap-3 rounded-2xl bg-card p-2.5 shadow-card"
                 >
                   <FileIcon kind={d.kind} size="sm" />
-                  <span className="truncate text-sm font-bold" dir="auto">
+                  <span className="min-w-0 flex-1 whitespace-normal text-start text-sm [overflow-wrap:anywhere]" >
                     {d.name}
                   </span>
                 </Link>

@@ -34,7 +34,7 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
       </div>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0 flex-1 animate-rise">
-          <h1 className="break-words font-display text-[2rem] font-normal leading-snug text-night-foreground" dir="auto">{title}</h1>
+          <h1 className="break-words font-display text-[1.75rem] font-normal leading-snug text-night-foreground" dir="auto">{title}</h1>
           {subtitle && <p className="mt-1 text-sm font-normal text-night-muted">{subtitle}</p>}
         </div>
         {image && (

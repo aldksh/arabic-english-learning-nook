@@ -83,7 +83,7 @@ export function AskFiles() {
       <div className="min-w-0 flex-1"><label className="mb-2 block text-sm font-bold">{t('askScope')}</label>
         <Select value={scope} onValueChange={setScope} disabled={busy} dir={dir}>
           <SelectTrigger className="w-full bg-card"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">{t('allFiles')}</SelectItem>{docs.map(d => <SelectItem key={d.id} value={d.id}><span className="block max-w-56 truncate" dir="auto">{d.name}</span></SelectItem>)}</SelectContent>
+          <SelectContent><SelectItem value="all">{t('allFiles')}</SelectItem>{docs.map(d => <SelectItem key={d.id} value={d.id}><span className="block min-w-0 whitespace-normal text-start [overflow-wrap:anywhere]" >{d.name}</span></SelectItem>)}</SelectContent>
         </Select>
       </div>
       <Button variant="ghost" size="icon" aria-label={t('clearChat')} title={t('clearChat')} disabled={busy || !messages.length} onClick={async () => {

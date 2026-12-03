@@ -92,7 +92,7 @@ function PlanPage() {
                   >
                     <Checkbox checked={picked.includes(d.id)} onCheckedChange={() => toggle(d.id)} />
                     <FileIcon kind={d.kind} size="sm" />
-                    <span className="truncate text-sm font-bold" dir="auto">
+                    <span className="min-w-0 flex-1 whitespace-normal text-start text-sm [overflow-wrap:anywhere]" >
                       {d.name}
                     </span>
                   </label>
@@ -128,7 +128,7 @@ function PlanPage() {
                       {p.days}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-extrabold" dir="auto">
+                      <p className="min-w-0 whitespace-normal text-start [overflow-wrap:anywhere]" >
                         {p.title}
                       </p>
                       <p className="text-xs font-semibold text-muted-foreground">

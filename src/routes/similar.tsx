@@ -131,7 +131,7 @@ function SimilarPage() {
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
                 {refBusy ? <Loader2 className="size-5 animate-spin" /> : ref ? <FileText className="size-5" /> : <Upload className="size-5" />}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-bold" dir="auto">
+              <span className="min-w-0 flex-1 whitespace-normal text-start text-sm [overflow-wrap:anywhere]" >
                 {ref ? ref.name : t("simRefPick")}
               </span>
             </button>
