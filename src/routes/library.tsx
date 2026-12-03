@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { FolderOpen, Layers, Loader2, MoreVertical, Plus, Search, Tag, Trash2, Wifi } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { ArrowLeft, Folder, FolderInput, FolderOpen, FolderPlus, Layers, Loader2, MoreVertical, Plus, Search, Trash2, Wifi } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -31,7 +31,7 @@ import { ACCEPT } from "@/lib/extract";
 import { errorText, useI18n } from "@/lib/i18n";
 import { GeminiError, testConnection, useGeminiKey } from "@/lib/gemini";
 import { useDocs, useRefresh } from "@/lib/queries";
-import type { DocKind, StudyDoc } from "@/lib/types";
+import type { StudyDoc, SubjectFolder } from "@/lib/types";
 import books from "@/assets/books.webp";
 
 export const Route = createFileRoute("/library")({
@@ -48,7 +48,6 @@ export const Route = createFileRoute("/library")({
   component: LibraryPage,
 });
 
-type Filter = "all" | DocKind;
 
 function GeminiStatus() {
   const { t } = useI18n();
@@ -84,6 +83,19 @@ function GeminiStatus() {
   );
 }
 
+const SUBJECTS_KEY = "doctor.subjects";
+const FOLDERS: SubjectFolder[] = ["lectures", "sections", "questions"];
+const UNSORTED = "\u0000other";
+
+function loadSubjects(): string[] {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(SUBJECTS_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 function LibraryPage() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
@@ -91,52 +103,70 @@ function LibraryPage() {
   const docsQ = useDocs();
   const docs = docsQ.data ?? [];
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
-  const [category, setCategory] = useState<string>("");
+  const [subject, setSubject] = useState<string | null>(null);
+  const [folder, setFolder] = useState<SubjectFolder>("lectures");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [newOpen, setNewOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [subjectToDelete, setSubjectToDelete] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<StudyDoc | null>(null);
   const [toTag, setToTag] = useState<StudyDoc | null>(null);
   const [tag, setTag] = useState("");
+  const [tagFolder, setTagFolder] = useState<SubjectFolder>("lectures");
   const input = useRef<HTMLInputElement>(null);
   const { uploadMany, busy, stepLabel } = useUpload();
   const flash = useFlashcardGeneration();
 
+  useEffect(() => setSaved(loadSubjects()), []);
+  const storeSubjects = (list: string[]) => {
+    setSaved(list);
+    window.localStorage.setItem(SUBJECTS_KEY, JSON.stringify(list));
+  };
+
   const categories = useMemo(
-    () => Array.from(new Set(docs.map((d) => d.category).filter(Boolean) as string[])).sort(),
-    [docs],
+    () => Array.from(new Set([...saved, ...(docs.map((d) => d.category).filter(Boolean) as string[])])).sort(),
+    [docs, saved],
   );
+  const unsortedCount = docs.filter((d) => !d.category).length;
+  const query = q.trim().toLowerCase();
 
-  const shown = docs.filter(
-    (d) =>
-      (filter === "all" || d.kind === filter) &&
-      (!category || (d.category ?? "") === category) &&
-      d.name.toLowerCase().includes(q.trim().toLowerCase()),
-  );
+  const shown = docs.filter((d) => {
+    if (query) return d.name.toLowerCase().includes(query);
+    if (subject === null) return false;
+    if (subject === UNSORTED) return !d.category;
+    return d.category === subject && (d.folder ?? "lectures") === folder;
+  });
 
-  const filters: { key: Filter; label: string }[] = [
-    { key: "all", label: t("all") },
-    { key: "pdf", label: t("filterPdf") },
-    { key: "word", label: t("filterWord") },
-    { key: "ppt", label: t("filterPpt") },
-    { key: "excel", label: t("filterExcel") },
-    { key: "image", label: t("filterImage") },
-    { key: "text", label: t("filterText") },
-  ];
+  const folderLabel = (f: SubjectFolder) =>
+    t(f === "lectures" ? "folderLectures" : f === "sections" ? "folderSections" : "folderQuestions");
 
   const onFiles = async (files: File[]) => {
     if (!files.length) return;
-    const saved = await uploadMany(files);
-    const first = saved[0];
-    if (first && saved.length === 1 && files.length === 1)
+    const meta = subject && subject !== UNSORTED ? { category: subject, folder } : {};
+    const savedDocs = await uploadMany(files, meta);
+    const first = savedDocs[0];
+    if (first && savedDocs.length === 1 && files.length === 1 && !subject)
       navigate({ to: "/doc/$docId", params: { docId: first.id }, search: { q: undefined } });
-    else if (saved.length > 1) navigate({ to: "/library" });
+  };
+
+  const createSubject = () => {
+    const n = newName.trim();
+    if (!n) return;
+    if (!categories.includes(n)) storeSubjects([...saved, n]);
+    setNewOpen(false);
+    setNewName("");
+    setSubject(n);
+    setFolder("lectures");
   };
 
   const fmtDate = (n: number) =>
     new Date(n).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric", year: "numeric" });
+  const align = lang === "ar" ? "text-right" : "text-left";
+  const inSubject = subject !== null && !query;
 
   return (
     <main>
-      <PageHeader title={t("libraryTitle")} subtitle={t("librarySub")} image={books}>
+      <PageHeader title={inSubject ? (subject === UNSORTED ? t("unsorted") : subject!) : t("libraryTitle")} subtitle={inSubject ? undefined : t("librarySub")} image={books}>
         <GeminiStatus />
       </PageHeader>
       <Panel>
@@ -149,23 +179,55 @@ function LibraryPage() {
             className="h-13 rounded-2xl border-border bg-card ps-12 text-base shadow-card"
           />
         </div>
-        <div className="no-scrollbar -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 py-2">
-          {filters.map((f) => (
-            <Chip key={f.key} active={filter === f.key} onClick={() => setFilter(f.key)}>
-              {f.label}
-            </Chip>
-          ))}
-        </div>
-        {categories.length > 0 && (
-          <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
-            <Chip active={!category} onClick={() => setCategory("")} className="h-8 text-xs">
-              <Tag className="size-3.5" /> {t("allCategories")}
-            </Chip>
-            {categories.map((c) => (
-              <Chip key={c} active={category === c} onClick={() => setCategory(c)} className="h-8 text-xs">
-                {c}
+
+        {inSubject && (
+          <div className="mt-3 flex items-center gap-2">
+            <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setSubject(null)}>
+              <ArrowLeft className="rtl:rotate-180" /> {t("subjects")}
+            </Button>
+            {subject !== UNSORTED && (
+              <Button variant="ghost" size="sm" className="ms-auto rounded-full text-destructive" onClick={() => setSubjectToDelete(subject)}>
+                <Trash2 /> {t("deleteSubject")}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {inSubject && subject !== UNSORTED && (
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {FOLDERS.map((f) => (
+              <Chip key={f} active={folder === f} onClick={() => setFolder(f)} className="w-full justify-center">
+                {folderLabel(f)}
               </Chip>
             ))}
+          </div>
+        )}
+
+        {subject === null && !query && (
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {categories.map((c) => {
+              const n = docs.filter((d) => d.category === c).length;
+              return (
+                <button key={c} type="button" onClick={() => { setSubject(c); setFolder("lectures"); }}
+                  className="flex min-w-0 flex-col items-start gap-2 rounded-3xl bg-card p-4 text-start shadow-card">
+                  <span className="grid size-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground"><Folder className="size-6" /></span>
+                  <span className={`w-full min-w-0 whitespace-normal [overflow-wrap:anywhere] ${align}`}>{c}</span>
+                  <span className="text-xs text-muted-foreground">{t("filesCount").replace("{n}", String(n))}</span>
+                </button>
+              );
+            })}
+            {unsortedCount > 0 && (
+              <button type="button" onClick={() => setSubject(UNSORTED)}
+                className="flex min-w-0 flex-col items-start gap-2 rounded-3xl bg-card p-4 text-start shadow-card">
+                <span className="grid size-11 place-items-center rounded-2xl bg-secondary text-secondary-foreground"><Folder className="size-6" /></span>
+                <span className={`w-full ${align}`}>{t("unsorted")}</span>
+                <span className="text-xs text-muted-foreground">{t("filesCount").replace("{n}", String(unsortedCount))}</span>
+              </button>
+            )}
+            <button type="button" onClick={() => setNewOpen(true)}
+              className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-primary/40 bg-card/60 p-4 text-primary">
+              <FolderPlus className="size-7" /> {t("newSubject")}
+            </button>
           </div>
         )}
 
@@ -191,7 +253,7 @@ function LibraryPage() {
                   </p>
                   <p className="break-words text-xs font-semibold text-muted-foreground">
                     {formatSize(d.size)} · {fmtDate(d.updatedAt)}
-                    {d.category ? ` · ${d.category}` : ""}
+                    {query && d.category ? ` · ${d.category} / ${folderLabel(d.folder ?? "lectures")}` : ""}
                   </p>
                 </div>
               </Link>
@@ -211,10 +273,11 @@ function LibraryPage() {
                   <DropdownMenuItem
                     onClick={() => {
                       setTag(d.category ?? "");
+                      setTagFolder(d.folder ?? "lectures");
                       setToTag(d);
                     }}
                   >
-                    <Tag /> {t("setCategory")}
+                    <FolderInput /> {t("moveTo")}
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive" onClick={() => setToDelete(d)}>
                     <Trash2 /> {t("delete")}
@@ -225,11 +288,11 @@ function LibraryPage() {
           ))}
         </ul>
 
-        {docsQ.isSuccess && shown.length === 0 && (
+        {docsQ.isSuccess && (inSubject || query) && shown.length === 0 && (
           <div className="mt-6 flex flex-col items-center rounded-3xl border-2 border-dashed border-primary/30 bg-card/60 p-8 text-center">
             <img src={books} alt="" width={96} height={96} className="size-24 object-contain" />
-            <p className="mt-2 font-bold text-muted-foreground">{docs.length ? t("noResults") : t("emptyLibrary")}</p>
-            {!docs.length && (
+            <p className="mt-2 font-bold text-muted-foreground">{query ? t("noResults") : t("emptyFolder")}</p>
+            {!query && (
               <Button variant="glow" size="pill" className="mt-4" onClick={() => input.current?.click()}>
                 <Plus /> {t("chooseFile")}
               </Button>
@@ -285,12 +348,12 @@ function LibraryPage() {
       <Dialog open={!!toTag} onOpenChange={(o) => !o && setToTag(null)}>
         <DialogContent className="max-w-sm rounded-3xl">
           <DialogHeader>
-            <DialogTitle>{t("setCategory")}</DialogTitle>
+            <DialogTitle>{t("moveTo")}</DialogTitle>
           </DialogHeader>
           <Input
             value={tag}
             onChange={(e) => setTag(e.target.value)}
-            placeholder={t("categoryPlaceholder")}
+            placeholder={t("subjectName")}
             list="doctor-categories"
             className="h-12 rounded-xl"
           />
@@ -299,6 +362,13 @@ function LibraryPage() {
               <option key={c} value={c} />
             ))}
           </datalist>
+          <div className="grid grid-cols-3 gap-2">
+            {FOLDERS.map((f) => (
+              <Chip key={f} active={tagFolder === f} onClick={() => setTagFolder(f)} className="w-full justify-center">
+                {folderLabel(f)}
+              </Chip>
+            ))}
+          </div>
           <DialogFooter>
             <Button
               variant="glow"
@@ -306,8 +376,9 @@ function LibraryPage() {
               onClick={async () => {
                 if (toTag) {
                   const c = tag.trim();
-                  const { category: _old, ...rest } = toTag;
-                  await repo.putDoc(c ? { ...rest, category: c } : rest);
+                  const { category: _old, folder: _f, ...rest } = toTag;
+                  if (c && !categories.includes(c)) storeSubjects([...saved, c]);
+                  await repo.putDoc(c ? { ...rest, category: c, folder: tagFolder } : rest);
                   await refresh();
                 }
                 setToTag(null);
@@ -318,6 +389,46 @@ function LibraryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Dialog open={newOpen} onOpenChange={setNewOpen}>
+        <DialogContent className="max-w-sm rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>{t("newSubject")}</DialogTitle>
+          </DialogHeader>
+          <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t("subjectPlaceholder")}
+            aria-label={t("subjectName")} className="h-12 rounded-xl" onKeyDown={(e) => e.key === "Enter" && createSubject()} />
+          <DialogFooter>
+            <Button variant="glow" className="rounded-full" onClick={createSubject}>{t("save")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!subjectToDelete} onOpenChange={(o) => !o && setSubjectToDelete(null)}>
+        <AlertDialogContent className="rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{subjectToDelete}</AlertDialogTitle>
+            <AlertDialogDescription>{t("deleteSubjectConfirm")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={async () => {
+                const name = subjectToDelete;
+                if (name) {
+                  for (const d of docs.filter((x) => x.category === name)) {
+                    const { category: _c, folder: _f, ...rest } = d;
+                    await repo.putDoc(rest);
+                  }
+                  storeSubjects(saved.filter((x) => x !== name));
+                  await refresh();
+                }
+                setSubjectToDelete(null);
+                setSubject(null);
+              }}>
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }

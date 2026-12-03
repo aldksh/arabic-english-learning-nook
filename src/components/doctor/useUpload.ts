@@ -17,7 +17,7 @@ export function useUpload() {
   const [batch, setBatch] = useState<{ i: number; n: number } | null>(null);
 
   const upload = useCallback(
-    async (file: File, quiet = false): Promise<StudyDoc | null> => {
+    async (file: File, quiet = false, meta: Pick<StudyDoc, "category" | "folder"> = {}): Promise<StudyDoc | null> => {
       try {
         const { kind, text } = await extractFile(file, setStep);
         setStep("saving");
@@ -32,6 +32,7 @@ export function useUpload() {
           createdAt: now,
           updatedAt: now,
           blob: file,
+          ...meta,
         };
         await repo.putDoc(doc);
         await refresh();
@@ -50,15 +51,15 @@ export function useUpload() {
 
   /** Uploads several files one after another; returns the ones that saved. */
   const uploadMany = useCallback(
-    async (files: File[]): Promise<StudyDoc[]> => {
+    async (files: File[], meta: Pick<StudyDoc, "category" | "folder"> = {}): Promise<StudyDoc[]> => {
       if (files.length <= 1) {
-        const d = files[0] ? await upload(files[0]) : null;
+        const d = files[0] ? await upload(files[0], false, meta) : null;
         return d ? [d] : [];
       }
       const saved: StudyDoc[] = [];
       for (let i = 0; i < files.length; i++) {
         setBatch({ i: i + 1, n: files.length });
-        const d = await upload(files[i]!, true);
+        const d = await upload(files[i]!, true, meta);
         if (d) saved.push(d);
       }
       setBatch(null);

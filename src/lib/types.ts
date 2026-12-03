@@ -1,3 +1,4 @@
+export type SubjectFolder = "lectures" | "sections" | "questions";
 export type DocKind = "pdf" | "word" | "ppt" | "excel" | "image" | "text";
 
 export type StudyDoc = {
@@ -7,7 +8,9 @@ export type StudyDoc = {
   mime: string;
   size: number;
   text: string;
+  /** Subject folder name. */
   category?: string;
+  folder?: SubjectFolder;
   createdAt: number;
   updatedAt: number;
   blob?: Blob;
