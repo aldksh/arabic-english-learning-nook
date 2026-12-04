@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CloudUpload, Loader2, Send, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, CloudUpload, Loader2, Search, Send, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { StudyDoc } from "@/lib/types";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -151,30 +152,64 @@ function ExplainPage() {
           ))}
         </div>
 
-        {docs.length > 0 && (
-          <>
-            <p className="mb-2 mt-6 text-sm font-extrabold">{t("recentFiles")}</p>
-            <div className="grid gap-2">
-              {docs.slice(0, 3).map((d) => (
-                <Link
-                  key={d.id}
-                  to="/doc/$docId"
-                  params={{ docId: d.id }}
-                  search={{ q: undefined }}
-                  className="flex min-w-0 items-center gap-3 rounded-2xl bg-card p-2.5 shadow-card"
-                >
-                  <FileIcon kind={d.kind} size="sm" />
-                  <span className="min-w-0 flex-1 whitespace-normal text-start text-sm [overflow-wrap:anywhere]" >
-                    {d.name}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </>
-        )}
+        {docs.length > 0 && <ExplainFileList docs={docs} />}
           </TabsContent>
         </Tabs>
       </Panel>
     </main>
+  );
+}
+
+function ExplainFileList({ docs }: { docs: StudyDoc[] }) {
+  const { t, lang } = useI18n();
+  const [query, setQuery] = useState("");
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const groups = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase();
+    const map = new Map<string, StudyDoc[]>();
+    for (const d of docs) {
+      if (q && !d.name.toLocaleLowerCase().includes(q)) continue;
+      const key = d.category ?? "";
+      map.set(key, [...(map.get(key) ?? []), d]);
+    }
+    return [...map.entries()].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
+  }, [docs, query]);
+  const align = lang === "ar" ? "text-right" : "text-left";
+  return (
+    <div className="mt-6 min-w-0">
+      <p className="mb-2 text-sm font-extrabold">{t("recentFiles")}</p>
+      <div className="relative mb-3">
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} dir="auto" placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} className="h-11 rounded-2xl bg-card ps-9" />
+      </div>
+      {groups.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{t("noResults")}</p>}
+      <div className="grid gap-3">
+        {groups.map(([key, items]) => {
+          const name = key || t("unsorted");
+          const isClosed = !query && closed[key];
+          return (
+            <section key={key || "__other"} className="min-w-0">
+              <button type="button" onClick={() => setClosed((c) => ({ ...c, [key]: !c[key] }))} aria-expanded={!isClosed}
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl px-1 py-2 text-sm font-bold">
+                <span className={`truncate ${align}`} dir="auto" title={name}>{name}</span>
+                <span className="rounded-full bg-secondary px-2 text-xs text-secondary-foreground">{items.length}</span>
+                <ChevronDown className={`size-4 transition-transform ${isClosed ? "-rotate-90 rtl:rotate-90" : ""}`} />
+              </button>
+              {!isClosed && (
+                <div className="grid gap-2">
+                  {items.map((d) => (
+                    <Link key={d.id} to="/doc/$docId" params={{ docId: d.id }} search={{ q: undefined }} title={d.name}
+                      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 overflow-hidden rounded-2xl bg-card p-2.5 shadow-card">
+                      <FileIcon kind={d.kind} size="sm" />
+                      <span dir="auto" className={`line-clamp-2 min-w-0 text-sm [overflow-wrap:anywhere] ${align}`}>{d.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
   );
 }
