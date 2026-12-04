@@ -183,25 +183,25 @@ function ExplainFileList({ docs }: { docs: StudyDoc[] }) {
         <Input value={query} onChange={(e) => setQuery(e.target.value)} dir="auto" placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} className="h-11 rounded-2xl bg-card ps-9" />
       </div>
       {groups.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{t("noResults")}</p>}
-      <div className="grid gap-3">
+      <div className="grid min-w-0 gap-3">
         {groups.map(([key, items]) => {
           const name = key || t("unsorted");
           const isClosed = !query && closed[key];
           return (
             <section key={key || "__other"} className="min-w-0">
               <button type="button" onClick={() => setClosed((c) => ({ ...c, [key]: !c[key] }))} aria-expanded={!isClosed}
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl px-1 py-2 text-sm font-bold">
-                <span className={`truncate ${align}`} dir="auto" title={name}>{name}</span>
-                <span className="rounded-full bg-secondary px-2 text-xs text-secondary-foreground">{items.length}</span>
-                <ChevronDown className={`size-4 transition-transform ${isClosed ? "-rotate-90 rtl:rotate-90" : ""}`} />
+                className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl px-1 py-2 text-sm font-bold">
+                <span className={`line-clamp-2 min-w-0 break-words text-start [overflow-wrap:anywhere] ${align}`} dir="auto" title={name}>{name}</span>
+                <span className="shrink-0 rounded-full bg-secondary px-2 text-xs text-secondary-foreground">{items.length}</span>
+                <ChevronDown className="size-4 shrink-0 transition-transform" />
               </button>
               {!isClosed && (
-                <div className="grid gap-2">
+                <div className="grid min-w-0 gap-2">
                   {items.map((d) => (
                     <Link key={d.id} to="/doc/$docId" params={{ docId: d.id }} search={{ q: undefined }} title={d.name}
-                      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 overflow-hidden rounded-2xl bg-card p-2.5 shadow-card">
+                      className="grid min-w-0 max-w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 overflow-hidden rounded-2xl bg-card p-2.5 shadow-card">
                       <FileIcon kind={d.kind} size="sm" />
-                      <span dir="auto" className={`line-clamp-2 min-w-0 text-sm [overflow-wrap:anywhere] ${align}`}>{d.name}</span>
+                      <span dir="auto" className={`line-clamp-2 min-w-0 break-words text-start text-sm [overflow-wrap:anywhere] ${align}`}>{d.name}</span>
                     </Link>
                   ))}
                 </div>
