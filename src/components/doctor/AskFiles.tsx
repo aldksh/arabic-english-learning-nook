@@ -79,11 +79,14 @@ export function AskFiles() {
   const label = (value: string) => value.replace(/Page /g, `${t('pageL')} `).replace(/Slide /g, `${t('slideL')} `).replace(/Sheet /g, `${t('sheetL')} `).replace(/Part /g, `${t('partL')} `);
 
   return <section className="min-w-0" aria-label={t('askTitle')}>
-    <div className="mb-4 flex items-end gap-2">
+    <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
       <div className="min-w-0 flex-1"><label className="mb-2 block text-sm font-bold">{t('askScope')}</label>
         <Select value={scope} onValueChange={setScope} disabled={busy} dir={dir}>
-          <SelectTrigger className="w-full bg-card"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">{t('allFiles')}</SelectItem>{docs.map(d => <SelectItem key={d.id} value={d.id}><span className="block min-w-0 whitespace-normal text-start [overflow-wrap:anywhere]" >{d.name}</span></SelectItem>)}</SelectContent>
+          <SelectTrigger className="h-auto min-h-9 w-full min-w-0 overflow-hidden whitespace-normal bg-card text-start [&>span]:min-w-0 [&>span]:flex-1 [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:[overflow-wrap:anywhere] [&>svg]:shrink-0"><SelectValue /></SelectTrigger>
+          <SelectContent className="w-[var(--radix-select-trigger-width)] min-w-0 max-w-[calc(100vw-2rem)] [&_[data-radix-select-viewport]]:min-w-0">
+            <SelectItem value="all" className="min-w-0 ps-2 pe-8 text-start [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1 [&>span:last-child]:whitespace-normal [&>span:last-child]:[overflow-wrap:anywhere] [&>span:first-child]:start-auto [&>span:first-child]:end-2">{t('allFiles')}</SelectItem>
+            {docs.map(d => <SelectItem key={d.id} value={d.id} className="min-w-0 ps-2 pe-8 text-start [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1 [&>span:first-child]:start-auto [&>span:first-child]:end-2"><span dir="auto" className="block min-w-0 whitespace-normal text-start [overflow-wrap:anywhere]">{d.name}</span></SelectItem>)}
+          </SelectContent>
         </Select>
       </div>
       <Button variant="ghost" size="icon" aria-label={t('clearChat')} title={t('clearChat')} disabled={busy || !messages.length} onClick={async () => {
