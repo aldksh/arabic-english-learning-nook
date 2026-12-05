@@ -41,3 +41,4 @@ use the editor.
 - Exam drafts are keyed by question set; completed result IDs include the draft start timestamp so retakes preserve previous results.
 - Question generation validates per-type quotas and repairs omissions before saving; essay and short-answer questions use free-text controls across practice and exam views so selected written types cannot silently become multiple choice.
 - Shared typography is controlled by global size and weight tokens; file selectors use trigger-constrained widths and direction-aware wrapping so both languages remain readable without per-page overrides.
+- Library renames preserve document IDs and contents; update linked name metadata atomically in IndexedDB while preserving custom titles, so saved references remain consistent.

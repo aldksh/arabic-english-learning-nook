@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Folder, FolderInput, FolderOpen, FolderPlus, Layers, Loader2, MoreVertical, Plus, Search, Trash2, Wifi } from "lucide-react";
+import { ArrowLeft, Folder, FolderInput, FolderOpen, FolderPlus, Layers, Loader2, MoreVertical, Pencil, Plus, Search, Trash2, Wifi } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -113,6 +113,9 @@ function LibraryPage() {
   const [toTag, setToTag] = useState<StudyDoc | null>(null);
   const [tag, setTag] = useState("");
   const [tagFolder, setTagFolder] = useState<SubjectFolder>("lectures");
+  const [toRename, setToRename] = useState<{ kind: "file"; id: string; name: string } | { kind: "subject"; name: string } | null>(null);
+  const [renameName, setRenameName] = useState("");
+  const [renaming, setRenaming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const { uploadMany, busy, stepLabel } = useUpload();
   const flash = useFlashcardGeneration();
@@ -159,6 +162,34 @@ function LibraryPage() {
     setFolder("lectures");
   };
 
+  const beginRename = (target: NonNullable<typeof toRename>) => {
+    setRenameName(target.name);
+    setToRename(target);
+  };
+  const saveRename = async () => {
+    const name = renameName.trim();
+    if (!toRename || !name || renaming) return;
+    if (toRename.kind === "subject" && name !== toRename.name && categories.includes(name)) {
+      toast.error(t("subjectNameExists"));
+      return;
+    }
+    setRenaming(true);
+    try {
+      if (toRename.kind === "file") await repo.renameDoc(toRename.id, name);
+      else {
+        await repo.renameSubject(toRename.name, name);
+        storeSubjects(Array.from(new Set([...saved.filter(n => n !== toRename.name), name])));
+        if (subject === toRename.name) setSubject(name);
+      }
+      await refresh();
+      setToRename(null);
+    } catch {
+      toast.error(t("err_storage"));
+    } finally {
+      setRenaming(false);
+    }
+  };
+
   const fmtDate = (n: number) =>
     new Date(n).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", { month: "short", day: "numeric", year: "numeric" });
   const align = lang === "ar" ? "text-right" : "text-left";
@@ -186,6 +217,11 @@ function LibraryPage() {
               <ArrowLeft className="rtl:rotate-180" /> {t("subjects")}
             </Button>
             {subject !== UNSORTED && (
+              <Button variant="ghost" size="icon" aria-label={t("renameSubject")} title={t("renameSubject")} onClick={() => { if (subject) beginRename({ kind: "subject", name: subject }); }}>
+                <Pencil />
+              </Button>
+            )}
+            {subject !== UNSORTED && (
               <Button variant="ghost" size="sm" className="ms-auto rounded-full text-destructive" onClick={() => setSubjectToDelete(subject)}>
                 <Trash2 /> {t("deleteSubject")}
               </Button>
@@ -208,12 +244,18 @@ function LibraryPage() {
             {categories.map((c) => {
               const n = docs.filter((d) => d.category === c).length;
               return (
-                <button key={c} type="button" onClick={() => { setSubject(c); setFolder("lectures"); }}
-                  className="flex min-w-0 flex-col items-start gap-2 rounded-3xl bg-card p-4 text-start shadow-card">
+                <div key={c} className="relative min-w-0">
+                <button type="button" onClick={() => { setSubject(c); setFolder("lectures"); }}
+                  className="flex w-full min-w-0 flex-col items-start gap-2 rounded-3xl bg-card p-4 text-start shadow-card">
                   <span className="grid size-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground"><Folder className="size-6" /></span>
                   <span className={`w-full min-w-0 whitespace-normal [overflow-wrap:anywhere] ${align}`}>{c}</span>
                   <span className="text-xs text-muted-foreground">{t("filesCount").replace("{n}", String(n))}</span>
                 </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="absolute end-2 top-2 rounded-full" aria-label={`${t("menu")}: ${c}`}><MoreVertical /></Button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end"><DropdownMenuItem onClick={() => beginRename({ kind: "subject", name: c })}><Pencil />{t("rename")}</DropdownMenuItem></DropdownMenuContent>
+                </DropdownMenu>
+                </div>
               );
             })}
             {unsortedCount > 0 && (
@@ -264,6 +306,7 @@ function LibraryPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => beginRename({ kind: "file", id: d.id, name: d.name })}><Pencil />{t("rename")}</DropdownMenuItem>
                   <DropdownMenuItem disabled={flash.busy} onClick={() => void flash.generate(d)}><Layers />{t(flash.busy ? 'generatingFlashcards' : 'genFlashcards')}</DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => navigate({ to: "/doc/$docId", params: { docId: d.id }, search: { q: undefined } })}
@@ -345,6 +388,18 @@ function LibraryPage() {
         </AlertDialogContent>
       </AlertDialog>
 
+      <Dialog open={!!toRename} onOpenChange={(open) => { if (!open && !renaming) setToRename(null); }}>
+        <DialogContent className="max-w-sm rounded-3xl">
+          <DialogHeader><DialogTitle>{t(toRename?.kind === "subject" ? "renameSubject" : "renameFile")}</DialogTitle></DialogHeader>
+          <form className="grid gap-4" onSubmit={e => { e.preventDefault(); void saveRename(); }}>
+            <Input autoFocus dir="auto" aria-label={t(toRename?.kind === "subject" ? "subjectName" : "fileName")} value={renameName} onChange={e => setRenameName(e.target.value)} disabled={renaming} className="h-12 rounded-xl" />
+            <DialogFooter>
+              <Button type="button" variant="ghost" disabled={renaming} onClick={() => setToRename(null)}>{t("cancel")}</Button>
+              <Button type="submit" variant="glow" className="rounded-full" disabled={renaming || !renameName.trim()}>{renaming && <Loader2 className="animate-spin" />}{t("save")}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!toTag} onOpenChange={(o) => !o && setToTag(null)}>
         <DialogContent className="max-w-sm rounded-3xl">
           <DialogHeader>

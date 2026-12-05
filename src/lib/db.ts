@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { ar, en } from "./i18n-dict";
 import type {
   AskMessage,
   ChatMessage,
@@ -84,6 +85,69 @@ export const repo = {
   },
   async putDoc(doc: StudyDoc) {
     await (await db()).put("docs", doc);
+  },
+  async renameDoc(id: string, value: string) {
+    const name = value.trim();
+    if (!name) throw new Error("Empty name");
+    const d = await db();
+    const tx = d.transaction(["docs", "ask", "decks", "sets", "plans", "similar", "exams", "drafts", "mistakes"], "readwrite");
+    const doc = await tx.objectStore("docs").get(id);
+    if (!doc) { await tx.done; return; }
+    const stem = (s: string) => s.replace(/\.[^.]+$/, "");
+    const oldStem = stem(doc.name);
+    const newStem = stem(name);
+    const title = (s: string) => s === doc.name ? name : s === oldStem ? newStem : s === `${oldStem} — ${en.navSimilar}` || s === `${oldStem} — ${ar.navSimilar}` ? newStem + s.slice(oldStem.length) : s;
+    await tx.objectStore("docs").put({ ...doc, name });
+    for (const m of await tx.objectStore("ask").getAll()) {
+      if (m.sources?.some(s => s.docId === id))
+        await tx.objectStore("ask").put({ ...m, sources: m.sources.map(s => s.docId === id ? { ...s, docName: name } : s) });
+    }
+    for (const deck of await tx.objectStore("decks").getAll()) {
+      if (deck.docId === id) await tx.objectStore("decks").put({ ...deck, title: title(deck.title) });
+    }
+    const renamedSets = new Map<string, { old: string; name: string }>();
+    for (const set of await tx.objectStore("sets").getAll()) {
+      if (set.docId !== id) continue;
+      const next = title(set.title);
+      if (next !== set.title) {
+        renamedSets.set(set.id, { old: set.title, name: next });
+        await tx.objectStore("sets").put({ ...set, title: next });
+      }
+    }
+    for (const store of ["exams", "drafts"] as const) {
+      for (const result of await tx.objectStore(store).getAll()) {
+        const renamed = renamedSets.get(result.setId);
+        if (renamed && result.title === renamed.old) {
+          if (store === "exams" && "score" in result) await tx.objectStore("exams").put({ ...result, title: renamed.name });
+          if (store === "drafts" && "startedAt" in result) await tx.objectStore("drafts").put({ ...result, title: renamed.name });
+        }
+      }
+    }
+    for (const mistake of await tx.objectStore("mistakes").getAll()) {
+      const renamed = renamedSets.get(mistake.setId);
+      if (renamed && mistake.setTitle === renamed.old) await tx.objectStore("mistakes").put({ ...mistake, setTitle: renamed.name });
+    }
+    const docs = await tx.objectStore("docs").getAll();
+    const names = new Map(docs.map(item => [item.id, item.name]));
+    for (const plan of await tx.objectStore("plans").getAll()) {
+      if (!plan.docIds.includes(id)) continue;
+      const oldTitle = plan.docIds.map(key => stem(key === id ? doc.name : names.get(key) ?? "")).join(" · ");
+      if (plan.title === oldTitle) await tx.objectStore("plans").put({ ...plan, title: plan.docIds.map(key => stem(names.get(key) ?? "")).join(" · ") });
+    }
+    for (const similar of await tx.objectStore("similar").getAll()) {
+      if (similar.docId === id && similar.title.startsWith(`${oldStem} — `))
+        await tx.objectStore("similar").put({ ...similar, title: newStem + similar.title.slice(oldStem.length) });
+    }
+    await tx.done;
+  },
+  async renameSubject(oldName: string, value: string) {
+    const name = value.trim();
+    if (!name) throw new Error("Empty name");
+    const tx = (await db()).transaction("docs", "readwrite");
+    for (const doc of await tx.store.getAll()) {
+      if (doc.category === oldName) await tx.store.put({ ...doc, category: name });
+    }
+    await tx.done;
   },
   async deleteDoc(id: string) {
     const d = await db();
