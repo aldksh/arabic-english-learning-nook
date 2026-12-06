@@ -120,7 +120,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
       r.onstop = () => {
         streamIn.getTracks().forEach((tr) => tr.stop());
         setRecording(false);
-        const mime = (r.mimeType || "audio/webm").split(";")[0];
+        const mime = (r.mimeType || "audio/webm").split(";")[0] ?? "audio/webm";
         if (parts.length) setMedia({ kind: "audio", mime, blob: new Blob(parts, { type: mime }) });
       };
       recorder.current = r;
