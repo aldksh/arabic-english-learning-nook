@@ -21,6 +21,8 @@ export type ChatMessage = {
   docId: string;
   role: "user" | "model";
   text: string;
+  /** Optional image or voice note the student attached. */
+  media?: { kind: "image" | "audio"; mime: string; blob: Blob };
   createdAt: number;
 };
 

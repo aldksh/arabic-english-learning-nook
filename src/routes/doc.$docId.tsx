@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bookmark, ExternalLink, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
+import { Bookmark, ExternalLink, ImagePlus, Mic, Square, X, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -29,7 +29,7 @@ import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
 import { printSection } from "@/lib/export";
-import { docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
+import { blobToBase64, docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
 import type { DictKey } from "@/lib/i18n-dict";
 import { useDoc, useMessages, useNotes, useRefresh } from "@/lib/queries";
@@ -99,25 +99,51 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [streaming, setStreaming] = useState("");
-  const [error, setError] = useState<{ kind: string; prompt: string } | null>(null);
+  const [error, setError] = useState<{ kind: string; prompt: string; media?: ChatMessage["media"] | null } | null>(null);
   const [tab, setTab] = useState("chat");
   const [clearOpen, setClearOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const autoSent = useRef(false);
+  const [media, setMedia] = useState<ChatMessage["media"] | null>(null);
+  const [recording, setRecording] = useState(false);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const mediaUrl = (m: NonNullable<ChatMessage["media"]>) => URL.createObjectURL(m.blob);
+  const toggleRecord = async () => {
+    if (recording) { recorder.current?.stop(); return; }
+    try {
+      const streamIn = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = new MediaRecorder(streamIn);
+      const parts: Blob[] = [];
+      r.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+      r.onstop = () => {
+        streamIn.getTracks().forEach((tr) => tr.stop());
+        setRecording(false);
+        const mime = (r.mimeType || "audio/webm").split(";")[0];
+        if (parts.length) setMedia({ kind: "audio", mime, blob: new Blob(parts, { type: mime }) });
+      };
+      recorder.current = r;
+      r.start();
+      setRecording(true);
+    } catch {
+      toast.error(t("micDenied"));
+    }
+  };
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs.length, streaming]);
 
-  const ask = async (prompt: string) => {
-    const text = prompt.trim();
+  const ask = async (prompt: string, attached: ChatMessage["media"] | null = null) => {
+    const text = prompt.trim() || (attached ? t(attached.kind === "image" ? "imageDefaultPrompt" : "voiceDefaultPrompt") : "");
     if (!text || pending) return;
+    setMedia(null);
     setError(null);
     setInput("");
     setTab("chat");
     const history = await repo.listMessages(doc.id);
-    const userMsg: ChatMessage = { id: uid(), docId: doc.id, role: "user", text, createdAt: Date.now() };
+    const userMsg: ChatMessage = { id: uid(), docId: doc.id, role: "user", text, ...(attached ? { media: attached } : {}), createdAt: Date.now() };
     await repo.putMessage(userMsg);
     await refresh();
     setPending(text);
@@ -126,14 +152,14 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
       { role: "user", parts: [{ text: docContext(doc.name, doc.text) }] },
       { role: "model", parts: [{ text: "I've read the file. What would you like to know?" }] },
       ...history.slice(-20).map((m) => ({ role: m.role, parts: [{ text: m.text }] }) as Content),
-      { role: "user", parts: [{ text }] },
+      { role: "user", parts: attached ? [{ inlineData: { mimeType: attached.mime, data: await blobToBase64(attached.blob) } }, { text }] : [{ text }] },
     ];
     try {
       const full = await stream({ system: TUTOR_SYSTEM, contents }, setStreaming);
       await repo.putMessage({ id: uid(), docId: doc.id, role: "model", text: full, createdAt: Date.now() });
       await repo.putDoc({ ...doc, updatedAt: Date.now() });
     } catch (e) {
-      setError({ kind: e instanceof GeminiError ? e.kind : "unknown", prompt: text });
+      setError({ kind: e instanceof GeminiError ? e.kind : "unknown", prompt: text, media: attached });
     } finally {
       setPending(null);
       setStreaming("");
@@ -229,7 +255,9 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
               {msgs.map((m) =>
                 m.role === "user" ? (
                   <div key={m.id} className="ms-10 rounded-3xl rounded-ee-md bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lift" dir="auto">
-                    {m.text}
+                    {m.media?.kind === "image" && <img src={mediaUrl(m.media)} alt="" className="mb-2 max-h-60 w-full rounded-2xl object-contain" />}
+                    {m.media?.kind === "audio" && <audio controls src={mediaUrl(m.media)} className="mb-2 w-full max-w-full" />}
+                    <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
                   </div>
                 ) : (
                   <div key={m.id} className="me-2 rounded-3xl rounded-es-md bg-card px-4 py-3 shadow-card">
@@ -262,7 +290,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
               <div className="mt-3 rounded-3xl border border-destructive/40 bg-card p-4 shadow-card">
                 <p className="text-sm font-semibold text-destructive">{errorText(t, error.kind)}</p>
                 <div className="mt-2 flex gap-2">
-                  <Button size="sm" variant="soft" className="rounded-full" onClick={() => ask(error.prompt)}>
+                  <Button size="sm" variant="soft" className="rounded-full" onClick={() => ask(error.prompt, error.media ?? null)}>
                     <RotateCcw /> {t("retry")}
                   </Button>
                   {["missing_key", "invalid_key", "api_disabled", "no_models", "location", "billing"].includes(error.kind) && (
@@ -285,25 +313,39 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void ask(input);
+              void ask(input, media);
             }}
-            className="flex items-end gap-2 rounded-3xl border border-border bg-card p-2 shadow-card"
+            className="flex flex-wrap items-end gap-2 rounded-3xl border border-border bg-card p-2 shadow-card"
           >
+            {media && (
+              <div className="flex w-full min-w-0 items-center gap-2 rounded-2xl bg-secondary p-2">
+                {media.kind === "image" ? <img src={mediaUrl(media)} alt="" className="size-14 rounded-xl object-cover" /> : <audio controls src={mediaUrl(media)} className="h-10 min-w-0 flex-1" />}
+                {media.kind === "image" && <span className="min-w-0 flex-1 text-xs text-muted-foreground">{t("imageAttached")}</span>}
+                <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={t("removeAttachment")} onClick={() => setMedia(null)}><X /></Button>
+              </div>
+            )}
+            <input ref={imageInput} type="file" accept="image/*" className="hidden" onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) setMedia({ kind: "image", mime: f.type || "image/jpeg", blob: f });
+            }} />
+            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 rounded-2xl" disabled={!!pending || recording} aria-label={t("attachImage")} title={t("attachImage")} onClick={() => imageInput.current?.click()}><ImagePlus /></Button>
+            <Button type="button" variant={recording ? "destructive" : "ghost"} size="icon" className="size-10 shrink-0 rounded-2xl" disabled={!!pending} aria-pressed={recording} aria-label={t("recordVoice")} title={t("recordVoice")} onClick={() => void toggleRecord()}>{recording ? <Square /> : <Mic />}</Button>
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  void ask(input);
+                  void ask(input, media);
                 }
               }}
               rows={1}
               dir="auto"
-              placeholder={t("askPlaceholder")}
-              className="max-h-32 min-h-10 resize-none border-0 bg-transparent text-card-foreground shadow-none focus-visible:ring-0"
+              placeholder={recording ? t("recordingVoice") : t("askPlaceholder")}
+              className="max-h-32 min-h-10 min-w-0 flex-1 resize-none border-0 bg-transparent text-card-foreground shadow-none focus-visible:ring-0"
             />
-            <Button type="submit" variant="glow" size="icon" className="size-10 shrink-0 rounded-2xl" disabled={!input.trim() || !!pending} aria-label="Send">
+            <Button type="submit" variant="glow" size="icon" className="size-10 shrink-0 rounded-2xl" disabled={(!input.trim() && !media) || !!pending || recording} aria-label="Send">
               {pending ? <Loader2 className="animate-spin" /> : <Send className="rtl:-scale-x-100" />}
             </Button>
           </form>
