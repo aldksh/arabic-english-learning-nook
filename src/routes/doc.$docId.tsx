@@ -203,7 +203,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
           </DropdownMenu>
         }
       />
-      <Panel className="pb-44">
+      <Panel className="pb-28">
         <KeyNotice />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="grid h-12 w-full grid-cols-3 rounded-2xl bg-card p-1 shadow-card">
@@ -274,6 +274,40 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
               </div>
             )}
             <div ref={bottom} />
+        <div className="no-print mt-4">
+          <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
+            {QUICK.map((qk) => (
+              <Chip key={qk.label} onClick={() => ask(t(qk.prompt))} className="h-9 bg-card text-xs shadow-card">
+                <Sparkles className="size-3.5 text-gold-deep" /> {t(qk.label)}
+              </Chip>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask(input);
+            }}
+            className="flex items-end gap-2 rounded-3xl border border-border bg-card p-2 shadow-card"
+          >
+            <Textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void ask(input);
+                }
+              }}
+              rows={1}
+              dir="auto"
+              placeholder={t("askPlaceholder")}
+              className="max-h-32 min-h-10 resize-none border-0 bg-transparent text-card-foreground shadow-none focus-visible:ring-0"
+            />
+            <Button type="submit" variant="glow" size="icon" className="size-10 shrink-0 rounded-2xl" disabled={!input.trim() || !!pending} aria-label="Send">
+              {pending ? <Loader2 className="animate-spin" /> : <Send className="rtl:-scale-x-100" />}
+            </Button>
+          </form>
+        </div>
           </TabsContent>
 
           <TabsContent value="content" className="mt-4">
@@ -310,43 +344,6 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
           </TabsContent>
         </Tabs>
       </Panel>
-
-      {tab === "chat" && (
-        <div className="no-print fixed inset-x-0 bottom-[5.6rem] z-30 mx-auto max-w-md px-3">
-          <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
-            {QUICK.map((qk) => (
-              <Chip key={qk.label} onClick={() => ask(t(qk.prompt))} className="h-9 bg-card text-xs shadow-card">
-                <Sparkles className="size-3.5 text-gold-deep" /> {t(qk.label)}
-              </Chip>
-            ))}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void ask(input);
-            }}
-            className="flex items-end gap-2 rounded-3xl border border-border bg-card p-2 shadow-card"
-          >
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void ask(input);
-                }
-              }}
-              rows={1}
-              dir="auto"
-              placeholder={t("askPlaceholder")}
-              className="max-h-32 min-h-10 resize-none border-0 bg-transparent text-card-foreground shadow-none focus-visible:ring-0"
-            />
-            <Button type="submit" variant="glow" size="icon" className="size-10 shrink-0 rounded-2xl" disabled={!input.trim() || !!pending} aria-label="Send">
-              {pending ? <Loader2 className="animate-spin" /> : <Send className="rtl:-scale-x-100" />}
-            </Button>
-          </form>
-        </div>
-      )}
 
       <AlertDialog open={clearOpen} onOpenChange={setClearOpen}>
         <AlertDialogContent className="rounded-3xl">
