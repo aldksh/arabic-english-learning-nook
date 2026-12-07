@@ -83,13 +83,17 @@ function PdfPage({ doc, page, zoom }: { doc: StudyDoc; page: number; zoom: numbe
         if (dead || !canvas.current) return;
         const base = p.getViewport({ scale: 1 });
         const width = canvas.current.parentElement?.clientWidth ?? 340;
-        const scale = (width / base.width) * Math.min(window.devicePixelRatio || 1, 2) * zoom;
-        const viewport = p.getViewport({ scale });
+        // Fit the whole page on the phone screen: width AND the room left under the
+        // header and above the bottom nav, so the page controls stay visible.
+        const room = Math.round(window.innerHeight * 0.46);
+        const fit = Math.min(width / base.width, room / base.height) * zoom;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const viewport = p.getViewport({ scale: fit * dpr });
         const ctx = canvas.current.getContext("2d");
         if (!ctx) return;
         canvas.current.width = Math.floor(viewport.width);
         canvas.current.height = Math.floor(viewport.height);
-        canvas.current.style.width = "100%";
+        canvas.current.style.width = `${Math.round(base.width * fit)}px`;
         canvas.current.style.height = "auto";
         task = p.render({ canvasContext: ctx, viewport } as never) as unknown as { cancel: () => void };
         await (task as unknown as { promise: Promise<void> }).promise;
@@ -298,9 +302,9 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
   const many = slide.lines.length > 7;
   const hasImages = slide.images.length > 0;
   return (
-    <article className="relative flex min-h-[56vh] flex-col overflow-hidden rounded-2xl border border-border/60 bg-white shadow-card">
+    <article className="relative flex min-h-[44vh] max-h-[56vh] flex-col overflow-hidden rounded-2xl border border-border/60 bg-white shadow-card">
       <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-primary" />
-      <div className={`flex flex-1 ${hasImages ? "flex-col" : ""} gap-2 p-3.5`}>
+      <div className={`flex flex-1 gap-2 overflow-y-auto p-3.5 ${hasImages ? "flex-col" : ""}`}>
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-[0.95rem] font-bold leading-snug text-[#241a3d]" dir="auto">
             {slide.title || `${t("slideL")} ${slide.n}`}
@@ -315,9 +319,9 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
           </ul>
         </div>
         {hasImages && (
-          <div className="flex shrink-0 gap-1.5 overflow-hidden">
+          <div className="mt-auto flex shrink-0 items-center justify-center gap-1.5">
             {slide.images.map((src) => (
-              <img key={src} src={src} alt="" className="max-h-28 w-1/2 rounded-lg object-contain" />
+              <img key={src} src={src} alt="" className="max-h-40 w-auto max-w-[48%] rounded-lg object-contain" />
             ))}
           </div>
         )}
