@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 import { BottomNav } from "./BottomNav";
+import { SideMenuProvider } from "./SideMenu";
 
 function OfflineBanner() {
   const { t } = useI18n();
@@ -44,7 +45,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider>
       <I18nProvider>
-        <Frame>{children}</Frame>
+        <SideMenuProvider>
+          <Frame>{children}</Frame>
+        </SideMenuProvider>
       </I18nProvider>
     </ThemeProvider>
   );

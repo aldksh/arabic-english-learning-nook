@@ -1,9 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bell, CalendarCheck, ChevronRight, CircleHelp, FileText, Menu, Sparkles, WandSparkles } from "lucide-react";
-import { useState } from "react";
+import { Bell, CalendarCheck, ChevronRight, CircleHelp, FileText, Sparkles, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { MoreSheet } from "@/components/doctor/BottomNav";
+import { MenuButton } from "@/components/doctor/SideMenu";
 import { useI18n } from "@/lib/i18n";
 import { useDecks, useDocs, useExams, useSets } from "@/lib/queries";
 import { countDue } from "@/lib/srs";
@@ -60,7 +59,6 @@ function ProgressRing({ value }: { value: number }) {
 
 function Home() {
   const { t } = useI18n();
-  const [menu, setMenu] = useState(false);
   const docs = useDocs().data ?? [];
   const sets = useSets().data ?? [];
   const decks = useDecks().data ?? [];
@@ -82,14 +80,7 @@ function Home() {
   return (
     <main className="stars relative px-5 pb-32 pt-5 text-night-foreground">
       <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => setMenu(true)}
-          aria-label={t("menu")}
-          className="grid size-11 place-items-center rounded-2xl bg-glass"
-        >
-          <Menu className="size-5" />
-        </button>
+        <MenuButton className="grid size-11 place-items-center rounded-2xl bg-glass" />
         <button
           type="button"
           onClick={() => toast(t("notifications"), { description: t("noNotifications") })}
@@ -182,7 +173,6 @@ function Home() {
         <Link to="/flashcards" className="flex items-center justify-between gap-3 py-2 font-bold"><span>{t('progressDue')}</span><span className="text-gold">{due} <ChevronRight className="inline size-4 rtl:rotate-180" /></span></Link>
         {latest ? <Link to="/results/$examId" params={{ examId: latest.id }} className="flex items-center justify-between gap-3 py-2 font-bold"><span>{t('latestExam')}</span><span className="text-gold">{Math.round(latest.score * 100)}% <ChevronRight className="inline size-4 rtl:rotate-180" /></span></Link> : <p className="text-sm text-night-muted">{t('noExamYet')}</p>}
       </section>
-      <MoreSheet open={menu} onOpenChange={setMenu} />
     </main>
   );
 }

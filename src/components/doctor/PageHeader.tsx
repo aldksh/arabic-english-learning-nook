@@ -2,6 +2,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
+import { MenuButton } from "./SideMenu";
 
 type Props = {
   title: string;
@@ -18,18 +19,19 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
   return (
     <header className="stars gold-wave relative px-5 pb-10 pt-6">
       <div className="flex items-center justify-between gap-2">
-        {back ? (
-          <button
-            type="button"
-            onClick={() => window.history.back()}
-            className="grid size-10 place-items-center rounded-full bg-glass text-night-foreground"
-            aria-label={t("back")}
-          >
-            <ArrowLeft className="size-5 rtl:rotate-180" />
-          </button>
-        ) : (
-          <span />
-        )}
+        <div className="flex items-center gap-2">
+          {back && (
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="grid size-10 place-items-center rounded-full bg-glass text-night-foreground"
+              aria-label={t("back")}
+            >
+              <ArrowLeft className="size-5 rtl:rotate-180" />
+            </button>
+          )}
+          <MenuButton />
+        </div>
         {action}
       </div>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">

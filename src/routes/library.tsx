@@ -202,12 +202,12 @@ function LibraryPage() {
       </PageHeader>
       <Panel>
         <div className="relative">
-          <Search className="absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("searchPlaceholder")}
-            className="h-13 rounded-2xl border-border bg-card ps-12 text-base shadow-card"
+            className="h-10 rounded-xl border-border bg-card ps-9 text-sm shadow-card"
           />
         </div>
 
@@ -240,19 +240,19 @@ function LibraryPage() {
         )}
 
         {subject === null && !query && (
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-3 grid gap-2">
             {categories.map((c) => {
               const n = docs.filter((d) => d.category === c).length;
               return (
                 <div key={c} className="relative min-w-0">
                 <button type="button" onClick={() => { setSubject(c); setFolder("lectures"); }}
-                  className="flex w-full min-w-0 flex-col items-start gap-2 rounded-3xl bg-card p-4 text-start shadow-card">
-                  <span className="grid size-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground"><Folder className="size-6" /></span>
-                  <span className={`w-full min-w-0 whitespace-normal [overflow-wrap:anywhere] ${align}`}>{c}</span>
-                  <span className="text-xs text-muted-foreground">{t("filesCount").replace("{n}", String(n))}</span>
+                  className="flex w-full min-w-0 items-center gap-2.5 rounded-2xl bg-card p-2 pe-10 text-start shadow-card">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-primary text-primary-foreground"><Folder className="size-5" /></span>
+                  <span className={`min-w-0 flex-1 truncate text-sm font-bold ${align}`}>{c}</span>
+                  <span className="shrink-0 text-[0.7rem] text-muted-foreground">{t("filesCount").replace("{n}", String(n))}</span>
                 </button>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="absolute end-2 top-2 rounded-full" aria-label={`${t("menu")}: ${c}`}><MoreVertical /></Button></DropdownMenuTrigger>
+                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full" aria-label={`${t("menu")}: ${c}`}><MoreVertical /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end"><DropdownMenuItem onClick={() => beginRename({ kind: "subject", name: c })}><Pencil />{t("rename")}</DropdownMenuItem></DropdownMenuContent>
                 </DropdownMenu>
                 </div>
@@ -260,15 +260,15 @@ function LibraryPage() {
             })}
             {unsortedCount > 0 && (
               <button type="button" onClick={() => setSubject(UNSORTED)}
-                className="flex min-w-0 flex-col items-start gap-2 rounded-3xl bg-card p-4 text-start shadow-card">
-                <span className="grid size-11 place-items-center rounded-2xl bg-secondary text-secondary-foreground"><Folder className="size-6" /></span>
-                <span className={`w-full ${align}`}>{t("unsorted")}</span>
-                <span className="text-xs text-muted-foreground">{t("filesCount").replace("{n}", String(unsortedCount))}</span>
+                className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-card p-2 text-start shadow-card">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary text-secondary-foreground"><Folder className="size-5" /></span>
+                <span className={`min-w-0 flex-1 truncate text-sm font-bold ${align}`}>{t("unsorted")}</span>
+                <span className="shrink-0 text-[0.7rem] text-muted-foreground">{t("filesCount").replace("{n}", String(unsortedCount))}</span>
               </button>
             )}
             <button type="button" onClick={() => setNewOpen(true)}
-              className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-primary/40 bg-card/60 p-4 text-primary">
-              <FolderPlus className="size-7" /> {t("newSubject")}
+              className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary/40 bg-card/60 p-2.5 text-sm font-bold text-primary">
+              <FolderPlus className="size-5" /> {t("newSubject")}
             </button>
           </div>
         )}
@@ -279,21 +279,21 @@ function LibraryPage() {
           </div>
         )}
 
-        <ul className="mt-4 grid gap-3">
+        <ul className="mt-3 grid gap-2">
           {shown.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 rounded-3xl bg-card p-3 pe-1 shadow-card">
+            <li key={d.id} className="flex items-center gap-2 rounded-2xl bg-card p-2 pe-1 shadow-card">
               <Link
                 to="/doc/$docId"
                 params={{ docId: d.id }}
                 search={{ q: undefined }}
-                className="flex min-w-0 flex-1 items-center gap-3"
+                className="flex min-w-0 flex-1 items-center gap-2.5"
               >
-                <FileIcon kind={d.kind} />
+                <FileIcon kind={d.kind} size="sm" />
                 <div className="min-w-0 flex-1 text-start">
-                  <p className={`whitespace-normal font-extrabold [overflow-wrap:anywhere] ${lang === "ar" ? "text-right" : "text-left"}`} dir="auto">
+                  <p className={`whitespace-normal text-sm font-bold leading-snug [overflow-wrap:anywhere] ${lang === "ar" ? "text-right" : "text-left"}`} dir="auto">
                     {d.name}
                   </p>
-                  <p className="break-words text-xs font-semibold text-muted-foreground">
+                  <p className="break-words text-[0.7rem] font-semibold text-muted-foreground">
                     {formatSize(d.size)} · {fmtDate(d.updatedAt)}
                     {query && d.category ? ` · ${d.category} / ${folderLabel(d.folder ?? "lectures")}` : ""}
                   </p>
