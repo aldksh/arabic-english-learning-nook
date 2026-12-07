@@ -598,6 +598,7 @@
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 9rem);
 }
 html {
-  scroll-padding-bottom: 8rem;
+  /* keep the floating nav and the ask form clear of the newest message */
+  scroll-padding-bottom: 15rem;
 }
 #nl-badge-frame{display:none!important}
