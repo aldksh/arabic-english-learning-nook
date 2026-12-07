@@ -17,7 +17,7 @@ type Props = {
 export function PageHeader({ title, subtitle, image, back, action, children }: Props) {
   const { t } = useI18n();
   return (
-    <header className="stars gold-wave relative px-5 pb-10 pt-6">
+    <header className="stars gold-wave relative px-5 pb-4 pt-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {back && (
@@ -34,10 +34,10 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
         </div>
         {action}
       </div>
-      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+      <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0 flex-1 animate-rise">
-          <h1 className="break-words font-display text-[1.75rem] font-normal leading-snug text-night-foreground" dir="auto">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm font-normal text-night-muted">{subtitle}</p>}
+          <h1 className="break-words font-display text-lg font-normal leading-tight text-night-foreground" dir="auto">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-xs font-normal text-night-muted">{subtitle}</p>}
         </div>
         {image && (
           <img
@@ -45,7 +45,7 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
             alt=""
             width={128}
             height={128}
-            className="size-24 shrink-0 animate-float object-contain min-[360px]:size-28 drop-shadow-[0_10px_25px_oklch(0.6_0.25_290/0.45)]"
+            className="size-12 shrink-0 animate-float object-contain drop-shadow-[0_10px_25px_oklch(0.6_0.25_290/0.45)]"
           />
         )}
       </div>
@@ -57,7 +57,7 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <section
-      className={`relative -mt-4 min-h-[calc(100svh-10rem)] rounded-t-[2rem] bg-gradient-panel px-4 pb-32 pt-5 text-foreground ${className}`}
+      className={`relative -mt-4 min-h-[calc(100svh-10rem)] rounded-t-[2rem] bg-gradient-panel px-4 pb-32 pt-5 text-foreground md:px-6 ${className}`}
     >
       {children}
     </section>

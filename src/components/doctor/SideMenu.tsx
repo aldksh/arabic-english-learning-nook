@@ -27,7 +27,7 @@ function SideMenuDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right" dir={dir} className="w-[82%] max-w-xs border-0 bg-gradient-panel p-0 text-foreground">
+        <SheetContent side="right" dir={dir} className="w-[82%] max-w-xs border-0 bg-gradient-panel p-0 text-foreground md:right-[max(0px,calc(50%-24rem))] md:w-80">
           <SheetHeader className="pb-3 ps-12 pe-5 pt-6 text-start">
             <SheetTitle className="font-display text-2xl font-black text-gold-gradient">{t("menu")}</SheetTitle>
           </SheetHeader>

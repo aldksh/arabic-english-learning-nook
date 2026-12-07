@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bookmark, ExternalLink, ImagePlus, Mic, Square, X, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
+import { Bookmark, ExternalLink, ImagePlus, Mic, Pencil, Plus, Square, X, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -101,6 +101,8 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
   const [streaming, setStreaming] = useState("");
   const [error, setError] = useState<{ kind: string; prompt: string; media?: ChatMessage["media"] | null } | null>(null);
   const [tab, setTab] = useState("chat");
+  const [noteDraft, setNoteDraft] = useState("");
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -176,6 +178,29 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQ]);
 
+  const addNote = async () => {
+    const text = noteDraft.trim();
+    if (!text) return;
+    await repo.putNote({ id: uid(), docId: doc.id, text, createdAt: Date.now() });
+    setNoteDraft("");
+    await refresh();
+    toast.success(t("noteSaved"));
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    const text = editing.text.trim();
+    const original = notes.find((n) => n.id === editing.id);
+    if (!text || !original) {
+      setEditing(null);
+      return;
+    }
+    await repo.putNote({ ...original, text });
+    setEditing(null);
+    await refresh();
+    toast.success(t("noteSaved"));
+  };
+
   const saveNote = async (text: string) => {
     await repo.putNote({ id: uid(), docId: doc.id, text, createdAt: Date.now() });
     await refresh();
@@ -232,15 +257,25 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
       <Panel className="pb-28">
         <KeyNotice />
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="grid h-12 w-full grid-cols-3 rounded-2xl bg-card p-1 shadow-card">
-            <TabsTrigger value="chat" className="rounded-xl font-bold data-[state=active]:bg-gradient-primary data-[state=active]:text-primary-foreground">
+          <TabsList className="grid h-11 w-full grid-cols-3 items-stretch gap-1 rounded-2xl border border-border/70 bg-card p-1 shadow-card">
+            <TabsTrigger
+              value="chat"
+              className="h-full w-full min-w-0 truncate rounded-xl px-2 text-[0.82rem] font-bold leading-none text-muted-foreground shadow-none data-[state=active]:bg-gradient-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"
+            >
               {t("chatTab")}
             </TabsTrigger>
-            <TabsTrigger value="content" className="rounded-xl font-bold data-[state=active]:bg-gradient-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="content"
+              className="h-full w-full min-w-0 truncate rounded-xl px-2 text-[0.82rem] font-bold leading-none text-muted-foreground shadow-none data-[state=active]:bg-gradient-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"
+            >
               {t("contentTab")}
             </TabsTrigger>
-            <TabsTrigger value="notes" className="rounded-xl font-bold data-[state=active]:bg-gradient-primary data-[state=active]:text-primary-foreground">
-              {t("notesTab")} {notes.length > 0 && `(${notes.length})`}
+            <TabsTrigger
+              value="notes"
+              className="h-full w-full min-w-0 truncate rounded-xl px-2 text-[0.82rem] font-bold leading-none text-muted-foreground shadow-none data-[state=active]:bg-gradient-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"
+            >
+              {t("notesTab")}
+              {notes.length > 0 && <span className="ms-1 text-[0.7rem] opacity-80">{notes.length}</span>}
             </TabsTrigger>
           </TabsList>
 
@@ -358,27 +393,72 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
             </pre>
           </TabsContent>
 
-          <TabsContent value="notes" className="mt-4">
+          <TabsContent value="notes" className="mt-3">
+            <div className="rounded-2xl border border-border/70 bg-card p-2.5 shadow-card">
+              <Textarea
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                placeholder={t("notePlaceholder")}
+                rows={3}
+                dir="auto"
+                className="min-h-24 resize-y border-0 bg-transparent px-1.5 py-1 text-base leading-relaxed shadow-none focus-visible:ring-0"
+              />
+              <div className="mt-1 flex justify-end">
+                <Button size="sm" variant="glow" className="rounded-full" disabled={!noteDraft.trim()} onClick={() => void addNote()}>
+                  <Plus className="size-4" /> {t("addNote")}
+                </Button>
+              </div>
+            </div>
             {notes.length === 0 ? (
-              <p className="rounded-3xl bg-card p-5 text-center text-sm font-semibold text-muted-foreground shadow-card">{t("noNotes")}</p>
+              <p className="mt-2 rounded-2xl bg-card p-4 text-center text-sm font-semibold text-muted-foreground shadow-card">{t("noNotes")}</p>
             ) : (
-              <div id="notes-print" className="grid gap-3">
+              <div id="notes-print" className="mt-2 grid gap-2.5">
                 {notes.map((n) => (
-                  <div key={n.id} className="rounded-3xl border-s-4 border-gold bg-card p-4 shadow-card">
-                    <Markdown>{n.text}</Markdown>
-                    <div className="no-print mt-1 flex justify-end">
-                      <button
-                        type="button"
-                        aria-label={t("delete")}
-                        onClick={async () => {
-                          await repo.deleteNote(n.id);
-                          await refresh();
-                        }}
-                        className="rounded-full p-1.5 text-destructive hover:bg-secondary"
-                      >
-                        <Trash2 className="size-4" />
-                      </button>
-                    </div>
+                  <div key={n.id} className="rounded-2xl border-s-4 border-gold bg-card p-3 shadow-card">
+                    {editing?.id === n.id ? (
+                      <>
+                        <Textarea
+                          value={editing.text}
+                          onChange={(e) => setEditing({ id: n.id, text: e.target.value })}
+                          rows={4}
+                          dir="auto"
+                          className="min-h-24 resize-y bg-background px-2 py-1.5 text-base leading-relaxed"
+                        />
+                        <div className="mt-2 flex justify-end gap-2">
+                          <Button size="sm" variant="soft" className="rounded-full" onClick={() => setEditing(null)}>
+                            {t("cancel")}
+                          </Button>
+                          <Button size="sm" variant="glow" className="rounded-full" onClick={() => void saveEdit()}>
+                            {t("saveChanges")}
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <Markdown>{n.text}</Markdown>
+                        <div className="no-print mt-1 flex justify-end gap-1">
+                          <button
+                            type="button"
+                            aria-label={t("editNote")}
+                            onClick={() => setEditing({ id: n.id, text: n.text })}
+                            className="rounded-full p-1.5 text-primary hover:bg-secondary"
+                          >
+                            <Pencil className="size-4" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t("delete")}
+                            onClick={async () => {
+                              await repo.deleteNote(n.id);
+                              await refresh();
+                            }}
+                            className="rounded-full p-1.5 text-destructive hover:bg-secondary"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>

@@ -240,7 +240,7 @@ function LibraryPage() {
         )}
 
         {subject === null && !query && (
-          <div className="mt-3 grid gap-2">
+          <div className="mt-3 grid gap-2 md:grid-cols-2">
             {categories.map((c) => {
               const n = docs.filter((d) => d.category === c).length;
               return (

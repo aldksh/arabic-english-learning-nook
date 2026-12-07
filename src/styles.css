@@ -335,8 +335,17 @@
 /* Markdown answers — organised study notes */
 .prose-doctor {
   --md-accent: color-mix(in oklab, var(--primary-glow) 62%, var(--card-foreground));
-  line-height: 1.75;
-  font-size: var(--text-base);
+  font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.85;
+  letter-spacing: 0;
+  text-wrap: pretty;
+  max-width: 68ch;
+}
+[dir="rtl"] .prose-doctor {
+  font-family: "Cairo", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.075rem;
+  line-height: 1.95;
 }
 .prose-doctor > :first-child {
   margin-top: 0;
