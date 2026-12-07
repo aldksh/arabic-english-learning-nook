@@ -37,7 +37,7 @@ function Frame({ children }: { children: ReactNode }) {
   }, []);
   return (
     <div dir={dir} className="min-h-screen bg-night">
-      <div className="relative mx-auto min-h-screen w-full max-w-md overflow-x-hidden bg-night-sky shadow-glow md:max-w-3xl md:ps-20">
+      <div className="relative mx-auto min-h-screen w-full max-w-md overflow-x-hidden bg-night-sky shadow-glow md:max-w-3xl md:ps-24">
         <OfflineBanner />
         {children}
         <BottomNav />
