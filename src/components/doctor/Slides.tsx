@@ -259,7 +259,13 @@ export function Slides({ doc }: { doc: StudyDoc }) {
               <ChevronLeft className="size-5 ltr:block rtl:hidden" />
             </button>
             <span className="text-xs font-bold text-muted-foreground">
-              {isPdf ? t("pageSwipeHint") : `${index + 1} / ${total ?? 0}`}
+              {isPdf ? (
+                t("pageSwipeHint")
+              ) : (
+                <span dir="ltr">
+                  {index + 1} / {total ?? 0}
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-1.5">
               {isPdf && (
@@ -319,9 +325,9 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
           </ul>
         </div>
         {hasImages && (
-          <div className="mt-auto flex shrink-0 items-center justify-center gap-1.5">
+          <div className="mt-auto flex w-full shrink-0 items-center justify-center gap-1.5">
             {slide.images.map((src) => (
-              <img key={src} src={src} alt="" className="max-h-40 w-auto max-w-[48%] rounded-lg object-contain" />
+              <img key={src} src={src} alt="" className="max-h-[42%] w-auto max-w-[48%] rounded-lg object-contain" />
             ))}
           </div>
         )}
@@ -330,7 +336,7 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
         <span className="inline-flex items-center gap-1">
           <Presentation className="size-3" /> {t("slideL")} {slide.n}
         </span>
-        <span>
+        <span dir="ltr">
           {slide.n} / {total}
         </span>
       </div>
