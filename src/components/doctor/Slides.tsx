@@ -85,7 +85,7 @@ function PdfPage({ doc, page, zoom }: { doc: StudyDoc; page: number; zoom: numbe
         const width = canvas.current.parentElement?.clientWidth ?? 340;
         // Fit the whole page on the phone screen: width AND the room left under the
         // header and above the bottom nav, so the page controls stay visible.
-        const room = Math.round(window.innerHeight * 0.46);
+        const room = Math.round(window.innerHeight * 0.40);
         const fit = Math.min(width / base.width, room / base.height) * zoom;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const viewport = p.getViewport({ scale: fit * dpr });
@@ -302,7 +302,7 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
   const many = slide.lines.length > 7;
   const hasImages = slide.images.length > 0;
   return (
-    <article className="relative flex min-h-[44vh] max-h-[56vh] flex-col overflow-hidden rounded-2xl border border-border/60 bg-white shadow-card">
+    <article className="relative flex min-h-[38vh] max-h-[52vh] flex-col overflow-hidden rounded-2xl border border-border/60 bg-white shadow-card">
       <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-primary" />
       <div className={`flex flex-1 gap-2 overflow-y-auto p-3.5 ${hasImages ? "flex-col" : ""}`}>
         <div className="min-w-0 flex-1">
