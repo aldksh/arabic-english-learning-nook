@@ -1,0 +1,70 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: |
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then
+            bun install
+          elif [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps
+          else
+            npm install --legacy-peer-deps
+          fi
+
+      - name: Build static site
+        run: npx vite build --config vite.config.static.ts
+
+      - name: Prepare files for Pages
+        run: |
+          set -e
+          OUT=dist/client
+          if [ ! -f "$OUT/_shell.html" ]; then
+            echo "ERROR: $OUT/_shell.html missing, the SPA build did not run"
+            ls -la dist || true
+            exit 1
+          fi
+          [ -f "$OUT/index.html" ] || cp "$OUT/_shell.html" "$OUT/index.html"
+          cp "$OUT/_shell.html" "$OUT/404.html"
+          touch "$OUT/.nojekyll"
+          find "$OUT" -maxdepth 1 | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/client
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
