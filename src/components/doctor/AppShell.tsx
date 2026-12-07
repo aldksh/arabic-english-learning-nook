@@ -29,6 +29,12 @@ function OfflineBanner() {
 
 function Frame({ children }: { children: ReactNode }) {
   const { dir } = useI18n();
+  useEffect(() => {
+    // Registers the (cache-free) service worker so Chrome treats the app as installable.
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    const base = import.meta.env.BASE_URL;
+    navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
+  }, []);
   return (
     <div dir={dir} className="min-h-screen bg-night">
       <div className="relative mx-auto min-h-screen max-w-md overflow-x-hidden bg-night-sky shadow-glow">
