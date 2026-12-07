@@ -327,7 +327,7 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
         {hasImages && (
           <div className="mt-auto flex w-full shrink-0 items-center justify-center gap-1.5">
             {slide.images.map((src) => (
-              <img key={src} src={src} alt="" className="max-h-[42%] w-auto max-w-[48%] rounded-lg object-contain" />
+              <img key={src} src={src} alt="" className={`w-auto rounded-lg object-contain ${slide.images.length > 1 ? "max-h-32 max-w-[48%]" : "mx-auto max-h-44 max-w-full"}`} />
             ))}
           </div>
         )}
