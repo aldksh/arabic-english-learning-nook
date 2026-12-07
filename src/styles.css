@@ -394,6 +394,18 @@
 .prose-doctor p {
   margin: 0.5em 0;
 }
+/* Mixed Arabic/English answers: each block takes its direction from its own first
+   strong character, so English lines are not laid out ragged inside an RTL page. */
+.prose-doctor p,
+.prose-doctor li,
+.prose-doctor h1,
+.prose-doctor h2,
+.prose-doctor h3,
+.prose-doctor h4,
+.prose-doctor td,
+.prose-doctor th {
+  unicode-bidi: plaintext;
+}
 .prose-doctor ul,
 .prose-doctor ol {
   margin: 0.5em 0;
@@ -424,27 +436,31 @@
 .prose-doctor em {
   color: color-mix(in oklab, var(--tile-blue) 55%, var(--card-foreground));
 }
-.prose-doctor mark {
+/* A highlight must stay inside its own line box: no vertical padding, border or radius,
+   otherwise a wrapped highlight grows past the line and paints over the next one. */
+.prose-doctor mark,
+.file-text mark {
   color: inherit;
   font-style: normal;
   font-weight: var(--font-weight-normal);
-  padding: 0.05em 0.3em;
-  border-radius: 0.35em;
-  background: color-mix(in oklab, var(--gold) 42%, transparent);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--gold) 40%, transparent);
 }
 /* The professor's emphasis (!!text!!): red, stronger than the gold key-phrase highlight */
 .prose-doctor mark.prof,
 .file-text mark.prof {
   font-weight: var(--font-weight-normal);
-  color: color-mix(in oklab, var(--prof) 78%, var(--card-foreground));
-  background: color-mix(in oklab, var(--prof) 16%, transparent);
-  border-bottom: 2px solid var(--prof);
-  border-radius: 0.3em 0.3em 0 0;
-  padding: 0.05em 0.25em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  color: color-mix(in oklab, var(--prof) 80%, var(--card-foreground));
+  background: color-mix(in oklab, var(--prof) 13%, transparent);
+}
+/* Inside a callout the whole box is already tinted, so the emphasis is plain red text. */
+.prose-doctor .callout mark {
+  background: transparent;
+}
+.prose-doctor .callout mark.prof {
+  color: color-mix(in oklab, var(--prof) 82%, var(--card-foreground));
 }
 .prose-doctor code {
   background: var(--muted);
@@ -497,12 +513,24 @@
 /* Callout boxes: > [!KEY] Title */
 .prose-doctor .callout {
   --c: var(--primary-glow);
-  margin: 0.8em 0;
-  padding: 0.65em 0.9em;
+  margin: 0.9em 0;
+  padding: 0.7em 0.9em;
   border-radius: 1rem;
   border: 1px solid color-mix(in oklab, var(--c) 28%, transparent);
   border-inline-start: 4px solid var(--c);
   background: color-mix(in oklab, var(--c) 10%, var(--card));
+  color: var(--card-foreground);
+  overflow-wrap: anywhere;
+}
+.prose-doctor .callout ul,
+.prose-doctor .callout ol {
+  margin: 0.35em 0;
+  padding-inline-start: 0.15em;
+  list-style-position: inside;
+}
+.prose-doctor .callout li {
+  margin: 0.3em 0;
+  line-height: 1.8;
 }
 .prose-doctor .callout > :first-child {
   margin-top: 0;
@@ -511,6 +539,8 @@
   margin-bottom: 0;
 }
 .prose-doctor .callout-title {
+  margin: 0 0 0.35em;
+  line-height: 1.45;
   font-weight: var(--font-weight-normal);
   color: color-mix(in oklab, var(--c) 72%, var(--card-foreground));
 }
@@ -563,5 +593,11 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+.doc-panel {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 9rem);
+}
+html {
+  scroll-padding-bottom: 8rem;
 }
 #nl-badge-frame{display:none!important}

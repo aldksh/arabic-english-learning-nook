@@ -26,6 +26,7 @@ import { FileIcon, formatSize } from "@/components/doctor/FileIcon";
 import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { Markdown } from "@/components/doctor/Markdown";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
+import { SpeakButton } from "@/components/doctor/SpeakButton";
 import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
 import { printSection } from "@/lib/export";
@@ -254,7 +255,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
           </DropdownMenu>
         }
       />
-      <Panel className="pb-28">
+      <Panel className="doc-panel">
         <KeyNotice />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="grid h-11 w-full grid-cols-3 items-stretch gap-1 rounded-2xl border border-border/70 bg-card p-1 shadow-card">
@@ -297,7 +298,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
                 ) : (
                   <div key={m.id} className="me-2 rounded-3xl rounded-es-md bg-card px-4 py-3 shadow-card">
                     <Markdown>{m.text}</Markdown>
-                    <div className="no-print mt-1 flex justify-end">
+                    <div className="no-print mt-1 flex flex-wrap items-center justify-end gap-1">
                       <button
                         type="button"
                         onClick={() => saveNote(m.text)}
@@ -305,6 +306,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
                       >
                         <Bookmark className="size-3.5" /> {t("saveNote")}
                       </button>
+                      <SpeakButton text={m.text} />
                     </div>
                   </div>
                 ),
