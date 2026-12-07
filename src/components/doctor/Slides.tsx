@@ -243,10 +243,10 @@ export function Slides({ doc }: { doc: StudyDoc }) {
             <SlideCard slide={current} total={slides.length} />
           )}
 
-          <div className="no-print mt-2 flex items-center justify-between gap-2">
+          <div className="no-print mt-2 flex items-center justify-between gap-2" dir={dir}>
             <button
               type="button"
-              onClick={() => go(dir === "rtl" ? 1 : -1)}
+              onClick={() => go(-1)}
               disabled={index === 0}
               aria-label={t("prevSlide")}
               className="grid size-10 place-items-center rounded-full bg-card text-primary shadow-card disabled:opacity-40"
@@ -269,7 +269,7 @@ export function Slides({ doc }: { doc: StudyDoc }) {
               )}
               <button
                 type="button"
-                onClick={() => go(dir === "rtl" ? -1 : 1)}
+                onClick={() => go(1)}
                 disabled={atEnd}
                 aria-label={t("nextSlide")}
                 className="grid size-10 place-items-center rounded-full bg-gradient-gold text-gold-foreground shadow-gold disabled:opacity-40"
@@ -298,9 +298,9 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
   const many = slide.lines.length > 7;
   const hasImages = slide.images.length > 0;
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-border/60 bg-white shadow-card">
+    <article className="relative flex min-h-[56vh] flex-col overflow-hidden rounded-2xl border border-border/60 bg-white shadow-card">
       <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-primary" />
-      <div className={`flex ${hasImages ? "flex-col" : ""} gap-2 p-3.5`}>
+      <div className={`flex flex-1 ${hasImages ? "flex-col" : ""} gap-2 p-3.5`}>
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-[0.95rem] font-bold leading-snug text-[#241a3d]" dir="auto">
             {slide.title || `${t("slideL")} ${slide.n}`}
@@ -322,7 +322,7 @@ function SlideCard({ slide, total }: { slide: Slide | undefined; total: number }
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between border-t border-border/50 px-3.5 py-1.5 text-[0.65rem] font-bold text-[#7c4dff]">
+      <div className="mt-auto flex items-center justify-between border-t border-border/50 px-3.5 py-1.5 text-[0.65rem] font-bold text-[#7c4dff]">
         <span className="inline-flex items-center gap-1">
           <Presentation className="size-3" /> {t("slideL")} {slide.n}
         </span>
