@@ -63,16 +63,17 @@ function voiceFor(chunk: string): SpeechSynthesisVoice | null {
   const ar = list.filter((v) => /^ar([-_]|$)/i.test(v.lang) || /arabic|عربي/i.test(v.name));
   const en = list.filter((v) => /^en([-_]|$)/i.test(v.lang));
   if (isArabic(chunk)) {
+    // Arabic text: use an Arabic voice when the device lists one. Pinning an English
+    // voice to Arabic letters makes engines skip them, so otherwise leave the voice
+    // unset and ask for ar-EG - the engine's own default still reads the text.
     return (
       ar.find((v) => /^ar[-_]eg/i.test(v.lang)) ??
       ar.find((v) => /^ar[-_]sa/i.test(v.lang)) ??
       ar[0] ??
-      en[0] ??
-      list[0] ??
       null
     );
   }
-  return en[0] ?? ar[0] ?? list[0] ?? null;
+  return en[0] ?? list.find((v) => !/^ar([-_]|$)/i.test(v.lang)) ?? list[0] ?? null;
 }
 
 /** Reads an explanation aloud with the best voice the device has. */
