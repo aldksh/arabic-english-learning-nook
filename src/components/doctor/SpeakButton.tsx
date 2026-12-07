@@ -66,8 +66,11 @@ function voiceFor(chunk: string): SpeechSynthesisVoice | null {
     // Arabic text: use an Arabic voice when the device lists one. Pinning an English
     // voice to Arabic letters makes engines skip them, so otherwise leave the voice
     // unset and ask for ar-EG - the engine's own default still reads the text.
+    // Egyptian Arabic first, by locale or by name, so the ar-EG voice is the one that
+    // actually speaks when the phone has it.
+    const egyptian = (v: SpeechSynthesisVoice) => /^ar[-_]eg/i.test(v.lang) || /egypt|مصر/i.test(v.name);
     return (
-      ar.find((v) => /^ar[-_]eg/i.test(v.lang)) ??
+      ar.find(egyptian) ??
       ar.find((v) => /^ar[-_]sa/i.test(v.lang)) ??
       ar[0] ??
       null

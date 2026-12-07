@@ -333,7 +333,7 @@ export async function askFiles(
     .join("\n");
   const raw = await generateJson<Partial<AskAnswer>>({
     system: `You answer a student's question using ONLY the excerpts of their own study files. Never use outside knowledge and never guess.
-Reply in the language of the question (${lang === "ar" ? "usually Arabic" : "usually English"}); in Arabic keep scientific terms in English.`,
+Reply in the language of the question (${lang === "ar" ? "usually Arabic" : "usually English"}); in Arabic write in Egyptian colloquial Arabic (عامية مصرية), not Modern Standard Arabic, and keep scientific and medical terms in English exactly as they appear in the file.`,
     json: { schema: ASK_SCHEMA },
     temperature: 0.2,
     contents: [

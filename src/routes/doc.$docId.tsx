@@ -26,6 +26,7 @@ import { FileIcon, formatSize } from "@/components/doctor/FileIcon";
 import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { Markdown } from "@/components/doctor/Markdown";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
+import { ContentView } from "@/components/doctor/Slides";
 import { SpeakButton } from "@/components/doctor/SpeakButton";
 import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
@@ -390,9 +391,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
           </TabsContent>
 
           <TabsContent value="content" className="mt-4">
-            <pre className="max-h-[65vh] overflow-auto whitespace-pre-wrap rounded-3xl bg-card p-4 font-sans text-sm leading-relaxed shadow-card" dir="auto">
-              {doc.text}
-            </pre>
+            <ContentView doc={doc} />
           </TabsContent>
 
           <TabsContent value="notes" className="mt-3">
