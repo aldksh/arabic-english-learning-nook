@@ -127,6 +127,20 @@ export const en = {
   voiceHintMissing:
     "This phone has no Arabic voice installed, so it cannot read Arabic out loud. On Android: open the phone's Settings, then Text-to-speech, then install Arabic as an offline voice. Then come back and try again. Reading aloud works without internet once the voice is on the phone.",
   voiceHintOk: "Got it",
+  ttsFailTitle: "The Gemini voice is not working",
+  ttsNoKey: "Reading aloud now uses the Gemini voice, and it needs your Gemini key. Add the key in Settings, then try again.",
+  ttsOffline:
+    "The Gemini voice is made online, so reading aloud needs a connection. Anything you have already heard plays again with no internet.",
+  ttsPlayback: "The audio would not play on this device. Try again.",
+  ttsUnknown: "The Gemini voice did not answer. Try again in a moment.",
+  ttsOpenSettings: "Open Settings",
+  ttsPreparing: "Preparing the voice",
+  voiceRowTitle: "Reading voice",
+  voiceRowSub:
+    "The Gemini voice (Kore), the same one you liked. It needs a connection the first time; an answer you already heard plays with no internet.",
+  voiceSample: "Hear a sample",
+  voiceSampleText:
+    "المحاضرة دي بتتكلم عن الغشاء الخلوي ووظيفته في تنظيم دخول وخروج المواد من الخلية.",
   addNote: "Add note",
   editNote: "Edit note",
   saveChanges: "Save changes",
@@ -637,6 +651,19 @@ export const ar: Partial<Record<DictKey, string>> = {
   voiceHintMissing:
     "الموبايل مفيهوش صوت عربي متسطّب، فمش عارف يقرا العربي بصوت عالي. على أندرويد: افتح إعدادات الموبايل، بعدين «النطق وتحويل النص لكلام» (Text-to-speech)، ونزّل اللغة العربية كصوت أوفلاين (Offline voice). وبعد كده ارجع جرّب تاني. القراءة الصوتية شغالة من غير نت بعد ما الصوت يبقى على الموبايل.",
   voiceHintOk: "تمام",
+  ttsFailTitle: "صوت Gemini مش شغال",
+  ttsNoKey: "القراءة بقت بصوت Gemini، ومحتاجة مفتاح Gemini بتاعك. حطّه في الإعدادات وجرّب تاني.",
+  ttsOffline:
+    "صوت Gemini بيتعمل من النت، فالقراءة محتاجة نت. أي إجابة سمعتها قبل كده هتشتغل تاني من غير نت.",
+  ttsPlayback: "الصوت مش عارف يشتغل على الجهاز ده. جرّب تاني.",
+  ttsUnknown: "صوت Gemini مردّش. جرّب تاني بعد لحظة.",
+  ttsOpenSettings: "افتح الإعدادات",
+  ttsPreparing: "بجهّز الصوت",
+  voiceRowTitle: "صوت القراءة",
+  voiceRowSub: "صوت Gemini (Kore) اللي عجبك. محتاج نت أول مرة، والإجابة اللي سمعتها بتشتغل من غير نت.",
+  voiceSample: "اسمع عيّنة",
+  voiceSampleText:
+    "المحاضرة دي بتتكلم عن الغشاء الخلوي ووظيفته في تنظيم دخول وخروج المواد من الخلية.",
   addNote: "إضافة ملاحظة",
   editNote: "تعديل الملاحظة",
   saveChanges: "حفظ التعديل",

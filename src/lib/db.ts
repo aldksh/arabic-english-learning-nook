@@ -26,13 +26,14 @@ interface DoctorDB extends DBSchema {
   mistakes: { key: string; value: Mistake };
   ask: { key: string; value: AskMessage };
   drafts: { key: string; value: ExamDraft };
+  tts: { key: string; value: { id: string; blob: Blob; at: number; bytes: number } };
 }
 
 let dbPromise: Promise<IDBPDatabase<DoctorDB>> | null = null;
 
 export function db() {
   if (!dbPromise) {
-    dbPromise = openDB<DoctorDB>("the-doctor", 3, {
+    dbPromise = openDB<DoctorDB>("the-doctor", 4, {
       upgrade(d, oldVersion) {
         if (oldVersion < 1) {
         const docs = d.createObjectStore("docs", { keyPath: "id" });
@@ -50,6 +51,8 @@ export function db() {
           d.createObjectStore("ask", { keyPath: "id" });
         }
         if (oldVersion < 3) d.createObjectStore("drafts", { keyPath: "id" });
+        // Read-aloud audio, so hearing an answer again costs nothing and works offline.
+        if (oldVersion < 4) d.createObjectStore("tts", { keyPath: "id" });
       },
     });
   }
