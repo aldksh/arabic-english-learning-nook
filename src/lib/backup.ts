@@ -54,8 +54,8 @@ export type BackupManifest = {
   version: number;
   createdAt: number;
   counts: BackupCounts;
-  /** Only device preferences; the Gemini key is deliberately never written into a backup. */
-  settings: { lang?: string; dark?: boolean };
+  /** Device preferences plus the subject list; the Gemini key is deliberately never written into a backup. */
+  settings: { lang?: string; dark?: boolean; subjects?: string[] };
   stores: {
     docs: (Omit<StudyDoc, "blob"> & { file?: string })[];
     messages: (Omit<ChatMessage, "media"> & { media?: { kind: "image" | "audio"; mime: string; file: string } })[];
@@ -82,6 +82,18 @@ export class BackupError extends Error {
 }
 
 export type ParsedBackup = { manifest: BackupManifest; zip: import("jszip") };
+
+const SUBJECTS_KEY = "doctor.subjects";
+
+/** Subject names live in localStorage next to the documents, so an empty subject survives too. */
+function readSavedSubjects(): string[] {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(SUBJECTS_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((name): name is string => typeof name === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 const emptyCounts = (): BackupCounts => ({
   docs: 0,
@@ -145,7 +157,11 @@ export async function buildBackup(): Promise<File> {
     return { ...rest };
   });
 
-  const subjects = new Set(docs.map((doc) => doc.category).filter((c): c is string => !!c));
+  const savedSubjects = readSavedSubjects();
+  const subjects = new Set([
+    ...docs.map((doc) => doc.category).filter((c): c is string => !!c),
+    ...savedSubjects,
+  ]);
   const counts: BackupCounts = {
     docs: docs.length,
     notes: notes.length,
@@ -170,6 +186,7 @@ export async function buildBackup(): Promise<File> {
     settings: {
       ...(lang === "ar" || lang === "en" ? { lang } : {}),
       ...(dark === "1" || dark === "0" ? { dark: dark === "1" } : {}),
+      subjects: savedSubjects,
     },
     stores: {
       docs: cleanDocs,
@@ -318,9 +335,15 @@ export async function restoreBackup(parsed: ParsedBackup, mode: RestoreMode): Pr
   await tx.done;
 
   // Preferences travel with the backup so a fresh phone comes back in his own language and theme.
-  const { lang, dark } = manifest.settings ?? {};
+  const { lang, dark, subjects: savedSubjects } = manifest.settings ?? {};
   if (lang === "ar" || lang === "en") window.localStorage.setItem("doctor.lang", lang);
   if (typeof dark === "boolean") window.localStorage.setItem("doctor.dark", dark ? "1" : "0");
+  if (Array.isArray(savedSubjects)) {
+    const incoming = savedSubjects.filter((name): name is string => typeof name === "string" && !!name.trim());
+    // Merge keeps any subject that exists only on this phone; replace mirrors the backup exactly.
+    const next = mode === "merge" ? [...new Set([...readSavedSubjects(), ...incoming])] : incoming;
+    window.localStorage.setItem(SUBJECTS_KEY, JSON.stringify(next));
+  }
 
   const subjects = new Set(docs.map((doc) => doc.category).filter((c): c is string => !!c));
   return {
