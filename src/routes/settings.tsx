@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { AboutDialog } from "@/components/doctor/AboutDialog";
+import { BackupCard } from "@/components/doctor/BackupCard";
 import { KeyTroubleshoot } from "@/components/doctor/KeyTroubleshoot";
 import { InstallApp } from "@/components/doctor/InstallApp";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
@@ -198,6 +199,8 @@ function SettingsPage() {
           </div>
 
           {record && <KeyTroubleshoot test={test} checking={testing} onCheck={runTest} />}
+
+          <BackupCard />
 
           <Link to="/plan" className="block">
             <Row icon={CalendarCheck} tone="bg-tile-orange">
