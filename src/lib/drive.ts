@@ -35,29 +35,42 @@ export class DriveError extends Error {
   }
 }
 
+/** localStorage is not available while the site is rendered on the server, so guard every access. */
+const hasWindow = () => typeof window !== "undefined";
+const read = (key: string) => (hasWindow() ? window.localStorage.getItem(key) : null);
+const write = (key: string, value: string) => {
+  if (hasWindow()) window.localStorage.setItem(key, value);
+};
+const drop = (key: string) => {
+  if (hasWindow()) window.localStorage.removeItem(key);
+};
+const announce = () => {
+  if (hasWindow()) window.dispatchEvent(new Event(DRIVE_CHANGED));
+};
+
 type TokenResponse = { access_token?: string; expires_in?: number; error?: string };
 
 let cached: { value: string; exp: number; email: string } | null = null;
 let gisLoader: Promise<void> | null = null;
 
 /** The Google account chosen last, if any. Remembered for convenience, never uploaded to silently. */
-export const driveAccount = () => window.localStorage.getItem(ACCOUNT_KEY);
+export const driveAccount = () => read(ACCOUNT_KEY);
 /** Automatic upload after changes. Off unless the person turns it on for a chosen account. */
-export const driveAutoOn = () => window.localStorage.getItem(AUTO_KEY) === "1" && !!driveAccount();
+export const driveAutoOn = () => read(AUTO_KEY) === "1" && !!driveAccount();
 export function driveSetAuto(on: boolean) {
-  if (on && driveAccount()) window.localStorage.setItem(AUTO_KEY, "1");
-  else window.localStorage.removeItem(AUTO_KEY);
-  window.dispatchEvent(new Event(DRIVE_CHANGED));
+  if (on && driveAccount()) write(AUTO_KEY, "1");
+  else drop(AUTO_KEY);
+  announce();
 }
-export const driveLastAt = () => Number(window.localStorage.getItem(LAST_AT_KEY) || 0) || null;
+export const driveLastAt = () => Number(read(LAST_AT_KEY) || 0) || null;
 /** Forgets the account on this device. Files already in the person's Drive stay there. */
 export function driveDisconnect() {
-  window.localStorage.removeItem(ACCOUNT_KEY);
-  window.localStorage.removeItem(AUTO_KEY);
-  window.localStorage.removeItem(LAST_AT_KEY);
-  window.localStorage.removeItem(LAST_FP_KEY);
+  drop(ACCOUNT_KEY);
+  drop(AUTO_KEY);
+  drop(LAST_AT_KEY);
+  drop(LAST_FP_KEY);
   cached = null;
-  window.dispatchEvent(new Event(DRIVE_CHANGED));
+  announce();
 }
 
 function loadGis(): Promise<void> {
@@ -140,9 +153,9 @@ async function token(interactive: boolean, force = false): Promise<string> {
   });
   const email = await whoami(got.value);
   cached = { value: got.value, exp: got.exp, email };
-  if (window.localStorage.getItem(ACCOUNT_KEY) !== email) {
-    window.localStorage.setItem(ACCOUNT_KEY, email);
-    window.dispatchEvent(new Event(DRIVE_CHANGED));
+  if (read(ACCOUNT_KEY) !== email) {
+    write(ACCOUNT_KEY, email);
+    announce();
   }
   return got.value;
 }
@@ -228,8 +241,8 @@ export async function driveUpload(): Promise<{ id: string; name: string }> {
   if (res.status === 401) throw new DriveError("auth");
   if (!res.ok) throw new DriveError("api");
   const saved = (await res.json()) as { id: string; name: string };
-  window.localStorage.setItem(LAST_AT_KEY, String(Date.now()));
-  window.localStorage.setItem(LAST_FP_KEY, await backupFingerprint());
+  write(LAST_AT_KEY, String(Date.now()));
+  write(LAST_FP_KEY, await backupFingerprint());
   const all = await driveList().catch(() => [] as DriveBackup[]);
   for (const old of all.slice(DRIVE_KEEP)) {
     await fetch(`${API}/files/${old.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } }).catch(() => {});
@@ -254,5 +267,5 @@ export async function driveDownload(id: string, name: string): Promise<File> {
 /** True when this device has already pushed this exact data set to the chosen account. */
 export async function driveIsCurrent(): Promise<boolean> {
   const fp = await backupFingerprint();
-  return fp === window.localStorage.getItem(LAST_FP_KEY);
+  return fp === read(LAST_FP_KEY);
 }
