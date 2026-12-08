@@ -53,6 +53,30 @@ jobs:
           touch "$OUT/.nojekyll"
           find "$OUT" -maxdepth 1 | sort
 
+      - name: Build offline precache list
+        run: |
+          set -e
+          OUT=dist/client
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const root = process.argv[1];
+            const keep = /\.(js|css|html|webmanifest|json|png|svg|ico|woff2?|ttf)$/i;
+            const skip = new Set(["precache.json", "_shell.html", "404.html", "sw.js"]);
+            const out = [];
+            (function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) { walk(full); continue; }
+                const rel = path.relative(root, full).split(path.sep).join("/");
+                if (skip.has(rel) || !keep.test(rel)) continue;
+                out.push(rel);
+              }
+            })(root);
+            fs.writeFileSync(path.join(root, "precache.json"), JSON.stringify(out));
+            console.log("precache entries:", out.length);
+            if (out.length < 5) { console.error("precache list looks empty"); process.exit(1); }
+          ' "$OUT"
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v4
