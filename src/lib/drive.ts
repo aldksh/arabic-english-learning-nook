@@ -123,6 +123,16 @@ async function token(interactive: boolean, force = false): Promise<string> {
   if (!gis?.initTokenClient) throw new DriveError("network");
   const got = await new Promise<{ value: string; exp: number }>((resolve, reject) => {
     let settled = false;
+    // A popup that closes without handing the token back would otherwise leave the button spinning forever.
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new DriveError("auth"));
+    }, 45_000);
+    const finish = (fn: () => void) => {
+      window.clearTimeout(timer);
+      fn();
+    };
     const client = gis.initTokenClient!({
       client_id: DRIVE_CLIENT_ID,
       scope: SCOPE,
@@ -132,23 +142,24 @@ async function token(interactive: boolean, force = false): Promise<string> {
       callback: (res: TokenResponse) => {
         if (settled) return;
         settled = true;
-        if (res.access_token) {
-          resolve({ value: res.access_token, exp: Date.now() + (res.expires_in ?? 3600) * 1000 });
+        const value = res.access_token;
+        if (value) {
+          finish(() => resolve({ value, exp: Date.now() + (res.expires_in ?? 3600) * 1000 }));
         } else {
-          reject(new DriveError(res.error === "access_denied" ? "denied" : "auth"));
+          finish(() => reject(new DriveError(res.error === "access_denied" ? "denied" : "auth")));
         }
       },
       error_callback: () => {
         if (settled) return;
         settled = true;
-        reject(new DriveError("auth"));
+        finish(() => reject(new DriveError("auth")));
       },
     });
     try {
       client.requestAccessToken();
     } catch {
       settled = true;
-      reject(new DriveError("auth"));
+      finish(() => reject(new DriveError("auth")));
     }
   });
   const email = await whoami(got.value);
@@ -198,8 +209,14 @@ export type DriveBackup = { id: string; name: string; createdTime: string; size?
  * Runs Google's account chooser and remembers the picked account. Nothing is uploaded here:
  * the caller shows the account and the folder, and only then asks for confirmation.
  */
-export async function driveChoose(): Promise<string> {
-  await token(true, true);
+export async function driveChoose(force = false): Promise<string> {
+  const current = driveAccount();
+  // Google's popup does not reliably hand the token back once consent already exists, so reuse a
+  // live token for the remembered account and only open the chooser when we really need it.
+  if (!force && current && cached && Date.now() < cached.exp - 60_000 && cached.email === current) {
+    return cached.email;
+  }
+  await token(true, force || !current);
   return cached?.email ?? "";
 }
 

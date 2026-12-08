@@ -161,10 +161,10 @@ export function BackupCard() {
   }
 
   /** Opens Google's account chooser. Nothing is uploaded until the person confirms below. */
-  async function startBackup() {
+  async function startBackup(force = false) {
     setBusy("connect");
     try {
-      const email = await driveChoose();
+      const email = await driveChoose(force);
       setNeedsTap(false);
       setConfirming(email);
     } catch (e) {
@@ -309,6 +309,12 @@ export function BackupCard() {
             {busy === "list" ? <Loader2 className="animate-spin" /> : <ArchiveRestore />}
             {t("driveRestore")}
           </Button>
+          {account && (
+            <Button type="button" variant="soft" size="pill" onClick={() => void startBackup(true)} disabled={busy !== null}>
+              {busy === "connect" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+              {t("driveChangeAccount")}
+            </Button>
+          )}
           {account && (
             <Button
               type="button"
