@@ -123,6 +123,10 @@ export const en = {
   stopReading: "Stop",
   voiceMissingAr: "Reading aloud did not start on this device. Try again; if it keeps happening, check that the phone is not on silent and that text-to-speech is turned on.",
   voiceUnsupported: "This browser cannot read text aloud.",
+  voiceHintTitle: "Reading aloud is not working",
+  voiceHintMissing:
+    "This phone has no Arabic voice installed, so it cannot read Arabic out loud. On Android: open the phone's Settings, then Text-to-speech, then install Arabic as an offline voice. Then come back and try again. Reading aloud works without internet once the voice is on the phone.",
+  voiceHintOk: "Got it",
   addNote: "Add note",
   editNote: "Edit note",
   saveChanges: "Save changes",
@@ -629,6 +633,10 @@ export const ar: Partial<Record<DictKey, string>> = {
   stopReading: "إيقاف",
   voiceMissingAr: "القراءة الصوتية مبدأتش على الجهاز ده. جرّب تاني، ولو المشكلة استمرت اتأكد إن الموبايل مش على صامت وإن النطق (Text-to-speech) شغال.",
   voiceUnsupported: "المتصفح ده مش بيدعم القراءة الصوتية.",
+  voiceHintTitle: "القراءة بصوت عالي مش شغالة",
+  voiceHintMissing:
+    "الموبايل مفيهوش صوت عربي متسطّب، فمش عارف يقرا العربي بصوت عالي. على أندرويد: افتح إعدادات الموبايل، بعدين «النطق وتحويل النص لكلام» (Text-to-speech)، ونزّل اللغة العربية كصوت أوفلاين (Offline voice). وبعد كده ارجع جرّب تاني. القراءة الصوتية شغالة من غير نت بعد ما الصوت يبقى على الموبايل.",
+  voiceHintOk: "تمام",
   addNote: "إضافة ملاحظة",
   editNote: "تعديل الملاحظة",
   saveChanges: "حفظ التعديل",

@@ -1,6 +1,8 @@
 import { Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
 
 /** Turns a markdown answer into something that reads well out loud. */
@@ -83,6 +85,7 @@ function voiceFor(chunk: string): SpeechSynthesisVoice | null {
 export function SpeakButton({ text }: { text: string }) {
   const { t } = useI18n();
   const [speaking, setSpeaking] = useState(false);
+  const [hint, setHint] = useState(false);
   const alive = useRef(true);
   const run = useRef(0);
 
@@ -130,7 +133,7 @@ export function SpeakButton({ text }: { text: string }) {
       if (watchdog) clearTimeout(watchdog);
       synth.cancel();
       setSpeaking(false);
-      toast.error(t("voiceMissingAr"), { duration: 7000 });
+      setHint(true);
     };
 
     // Speak from inside the tap: a speak() delayed by an await loses the user gesture
@@ -192,6 +195,7 @@ export function SpeakButton({ text }: { text: string }) {
   };
 
   return (
+    <>
     <button
       type="button"
       onClick={() => (speaking ? stop() : start())}
@@ -204,5 +208,19 @@ export function SpeakButton({ text }: { text: string }) {
       {speaking ? <Square className="size-3.5" /> : <Volume2 className="size-3.5" />}
       {t(speaking ? "stopReading" : "listen")}
     </button>
+      <Dialog open={hint} onOpenChange={setHint}>
+        <DialogContent className="max-w-[22rem] rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg">{t("voiceHintTitle")}</DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed">{t("voiceHintMissing")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="glow" size="pill" className="w-full" onClick={() => setHint(false)}>
+              {t("voiceHintOk")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
