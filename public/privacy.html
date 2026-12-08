@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سياسة الخصوصية · The Doctor</title>
+<meta name="description" content="How The Doctor handles your files, your Google Drive and your data." />
+<link rel="icon" href="./favicon.png" />
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.25rem 4rem;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    line-height: 1.85;
+    color: #1d2433;
+    background: #f7f8fb;
+  }
+  main { max-width: 44rem; margin: 0 auto; }
+  h1 { font-size: 1.6rem; line-height: 1.4; margin: 0 0 .35rem; }
+  .sub { color: #5d6a80; margin: 0 0 2rem; font-size: .95rem; }
+  h2 { font-size: 1.15rem; margin: 2.1rem 0 .6rem; }
+  h3 { font-size: 1rem; margin: 1.6rem 0 .4rem; color: #33405a; }
+  p, li { font-size: .98rem; }
+  ul { padding-inline-start: 1.2rem; }
+  li { margin-bottom: .45rem; }
+  a { color: #1a56c4; }
+  section.en { direction: ltr; text-align: left; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid #dde2ec; }
+  code { background: #eceff6; border-radius: .3rem; padding: .1rem .35rem; font-size: .88em; }
+  footer { margin-top: 3rem; font-size: .88rem; color: #5d6a80; }
+</style>
+</head>
+<body>
+<main>
+  <h1>سياسة الخصوصية · تطبيق The Doctor</h1>
+  <p class="sub">آخر تحديث: 8 ديسمبر 2026</p>
+
+  <p>
+    تطبيق The Doctor أداة مذاكرة تعمل كلها جوه المتصفح. مفيش سيرفر عندنا، ومفيش حساب عندنا،
+    وإحنا مش بنجمع بيانات عنك ولا بنبيعها. الصفحة دي بتشرح بالتفصيل إيه اللي بيتخزن، وفين، وإزاي تمسحه.
+  </p>
+
+  <h2>١. الملفات اللي بتضيفها</h2>
+  <ul>
+    <li>الملفات (PDF أو PowerPoint) بتتخزن في متصفحك نفسه عن طريق <code>IndexedDB</code>، والنسخة الأصلية بتفضل زي ما هي.</li>
+    <li>مفيش رفع لأي سيرفر خاص بينا، ومفيش أي حد تاني يقدر يشوف ملفاتك.</li>
+    <li>لو مسحت بيانات المتصفح أو استخدمت «مسح كل البيانات» جوه التطبيق، الملفات بتروح ومش بنقدر نرجّعها.</li>
+  </ul>
+
+  <h2>٢. النسخة الاحتياطية على Google Drive (اختياري)</h2>
+  <ul>
+    <li>النسخ على الدرايف بيحصل بس لما تختاره بنفسك، وبتأكّد قبل كل رفع.</li>
+    <li>بنستخدم صلاحية <code>drive.file</code> بس، ومعناها إن التطبيق يشوف ويعمل الملفات اللي عملها هو نفسه في فولدر <code>The Doctor Backups</code>. مش بيقدر يشوف أي ملف تاني في درايفك.</li>
+    <li>النسخة بتترفع على حساب Google اللي انت بتختاره انت، وبتتحفظ في درايفك انت، مش عندنا.</li>
+    <li>تقدر تلغي الربط في أي وقت من جوه التطبيق (زر «تغيير الحساب» أو فصل الحساب)، أو من صفحة أذونات حسابك على Google.</li>
+  </ul>
+
+  <h2>٣. مفتاح Gemini والميزات الذكية</h2>
+  <ul>
+    <li>الميزات الذكية (زي الملخص والأسئلة) بتشتغل بمفتاح Gemini اللي انت بتحطه بنفسك.</li>
+    <li>المفتاح بيتخزن في <code>localStorage</code> في متصفحك، ومش بيتبعت لنا.</li>
+    <li>لما تطلب شرح أو ملخص، النص المختار من ملفك بيتبعت مباشرة من متصفحك لـ Google Gemini API عشان يرد. سياستهم هنا: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.</li>
+    <li>لو مش عايز تبعت حاجة، ما تستخدمش الميزات الذكية، وباقي التطبيق شغال عادي من غيرها.</li>
+  </ul>
+
+  <h2>٤. إيه اللي مش بنعمله</h2>
+  <ul>
+    <li>مفيش تتبّع، ولا إعلانات، ولا أدوات تحليل (analytics).</li>
+    <li>مفيش تسجيل دخول عندنا، ولا بناخد اسمك أو إيميلك أو رقمك.</li>
+    <li>مفيش بيع أو مشاركة لأي بيانات مع أي طرف تالت، غير اللي شرحناه فوق (Google Drive و Gemini، وكلهم باختيارك).</li>
+  </ul>
+
+  <h2>٥. الأطفال والاستخدام المدرسي</h2>
+  <p>التطبيق أداة مذاكرة للطلبة، ومش بيجمع أي بيانات شخصية، فمفيش حاجة تتشارك عن المستخدم.</p>
+
+  <h2>٦. التغييرات على السياسة</h2>
+  <p>لو السياسة اتغيرت، بنحدّث تاريخ آخر تعديل فوق. أي تغيير مهم هيبان على الصفحة دي.</p>
+
+  <h2>٧. التواصل</h2>
+  <p>أي سؤال عن الخصوصية: <a href="mailto:motafa6mohamed@gmail.com">motafa6mohamed@gmail.com</a>.</p>
+
+  <section class="en" lang="en" dir="ltr">
+    <h1>Privacy Policy · The Doctor</h1>
+    <p class="sub">Last updated: December 8, 2026</p>
+    <p>
+      The Doctor is a study app that runs entirely in your browser. There is no server of ours, no account
+      with us, and we do not collect or sell any data about you. This page explains what is stored, where, and
+      how to remove it.
+    </p>
+    <h3>Files you add</h3>
+    <p>
+      Your PDF and PowerPoint files are stored in your own browser using IndexedDB, with their original bytes.
+      Nothing is uploaded to a server of ours, and nobody else can see your files. If you clear your browser
+      data or use "clear all data" inside the app, the files are gone and we cannot recover them.
+    </p>
+    <h3>Google Drive backup (optional)</h3>
+    <p>
+      Backups happen only when you choose them, and you confirm each upload. The app requests the
+      <code>drive.file</code> scope only, which means it can see and create the files it created itself in the
+      <code>The Doctor Backups</code> folder. It cannot see any other file in your Drive. Backups are stored in
+      the Google account you pick, in your own Drive, not with us. You can disconnect at any time from inside
+      the app or from your Google account permissions page.
+    </p>
+    <h3>Gemini key and smart features</h3>
+    <p>
+      Smart features run on a Gemini API key that you supply yourself. The key is stored in your browser's
+      localStorage and is never sent to us. When you ask for an explanation or a summary, the selected text from
+      your file is sent directly from your browser to the Google Gemini API so it can answer. See
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a>.
+      If you prefer not to send anything, simply do not use the smart features; the rest of the app works
+      without them.
+    </p>
+    <h3>What we do not do</h3>
+    <p>
+      No tracking, no ads, no analytics, no sign-in of ours, and no selling or sharing of data with third
+      parties beyond the Google services described above, which you opt into.
+    </p>
+    <h3>Contact</h3>
+    <p>Questions about privacy: <a href="mailto:motafa6mohamed@gmail.com">motafa6mohamed@gmail.com</a>.</p>
+  </section>
+
+  <footer>The Doctor · <a href="./">العودة للتطبيق</a></footer>
+</main>
+</body>
+</html>
