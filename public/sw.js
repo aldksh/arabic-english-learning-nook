@@ -2,7 +2,12 @@
 // The app shell, its chunks, the fonts and the icons stay on the device, so the app
 // opens and works with no connection. Only the AI calls and the Drive backup need
 // the network; those are left to the page.
-const CACHE = "doctor-offline-v1";
+//
+// The cache name carries the build id, which the deploy workflow stamps in. A new
+// deploy therefore installs a fresh worker, drops the old cache on activate, and takes
+// over at once; the page reloads itself once so the new version is what he sees.
+const BUILD = "__BUILD__";
+const CACHE = `doctor-offline-${BUILD}`;
 const SCOPE = self.registration.scope;
 const SHELL = new URL("index.html", SCOPE).toString();
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
@@ -67,10 +72,16 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const names = await caches.keys();
-      await Promise.all(
-        names.filter((name) => name.startsWith("doctor-offline-") && name !== CACHE).map((name) => caches.delete(name)),
-      );
+      // Only throw the old copy away once this build has its own shell cached, so a bad
+      // or offline install can never leave the app with nothing to open.
+      const cache = await caches.open(CACHE);
+      const ready = Boolean(await cache.match(SHELL)) || Boolean(await cache.match(SCOPE));
+      if (ready) {
+        const names = await caches.keys();
+        await Promise.all(
+          names.filter((name) => name.startsWith("doctor-offline-") && name !== CACHE).map((name) => caches.delete(name)),
+        );
+      }
       await self.clients.claim();
     })(),
   );
@@ -87,7 +98,9 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       (async () => {
         try {
-          const fresh = await fetch(request);
+          // Straight past the HTTP cache: GitHub Pages caches HTML for minutes, and a
+          // stale shell is exactly what makes a new deploy invisible.
+          const fresh = await fetch(request, { cache: "no-store" });
           if (fresh.ok && sameOrigin) {
             const cache = await caches.open(CACHE);
             const copy = fresh.clone();

@@ -32,10 +32,42 @@ function Frame({ children }: { children: ReactNode }) {
   const { dir } = useI18n();
   useDriveAutoBackup();
   useEffect(() => {
-    // Registers the (cache-free) service worker so Chrome treats the app as installable.
+    // Registers the offline worker, and makes a new deploy show up by itself: the worker
+    // takes over immediately, and this page reloads once when it does, so he never has to
+    // refresh by hand or open the app twice.
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
     const base = import.meta.env.BASE_URL;
-    navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const RELOADED = "doctor.swReload";
+    const onController = () => {
+      // Nothing to refresh on the very first install, and never twice in a row.
+      if (!hadController) return;
+      const last = Number(window.sessionStorage.getItem(RELOADED) ?? 0);
+      if (Date.now() - last < 10_000) return;
+      window.sessionStorage.setItem(RELOADED, String(Date.now()));
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onController);
+    const registration = navigator.serviceWorker.register(`${base}sw.js`, {
+      scope: base,
+      // Never let the browser answer the update check from its own HTTP cache.
+      updateViaCache: "none",
+    });
+    let detach: (() => void) | null = null;
+    registration
+      .then((reg) => {
+        void reg.update().catch(() => {});
+        const onVisible = () => {
+          if (document.visibilityState === "visible") void reg.update().catch(() => {});
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        detach = () => document.removeEventListener("visibilitychange", onVisible);
+      })
+      .catch(() => {});
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", onController);
+      detach?.();
+    };
   }, []);
   return (
     <div dir={dir} className="min-h-screen bg-night">

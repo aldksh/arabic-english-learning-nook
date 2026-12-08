@@ -36,6 +36,9 @@ jobs:
             npm install --legacy-peer-deps
           fi
 
+      - name: Stamp the service worker build id
+        run: sed -i "s/__BUILD__/${GITHUB_SHA::7}/" public/sw.js && grep -m1 "const BUILD" public/sw.js
+
       - name: Build static site
         run: npx vite build --config vite.config.static.ts
 
