@@ -211,12 +211,18 @@ export type DriveBackup = { id: string; name: string; createdTime: string; size?
  */
 export async function driveChoose(force = false): Promise<string> {
   const current = driveAccount();
-  // Google's popup does not reliably hand the token back once consent already exists, so reuse a
-  // live token for the remembered account and only open the chooser when we really need it.
-  if (!force && current && cached && Date.now() < cached.exp - 60_000 && cached.email === current) {
-    return cached.email;
+  if (!force && current) {
+    // Reuse a live token, or ask Google silently for a new one: no popup, so nothing can get stuck.
+    if (cached && Date.now() < cached.exp - 60_000 && cached.email === current) return cached.email;
+    try {
+      await token(false);
+      if (cached?.email) return cached.email;
+    } catch {
+      // No silent token (expired session, or the person signed out): fall back to the chooser.
+    }
   }
-  await token(true, force || !current);
+  // The popup is only for picking an account or granting permission for the first time.
+  await token(true, true);
   return cached?.email ?? "";
 }
 
