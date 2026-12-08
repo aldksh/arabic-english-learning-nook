@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ExternalLink, FileText, Loader2, Presentation } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { Occlusion } from "./Occlusion";
 import type { StudyDoc } from "@/lib/types";
 
 type Slide = { n: number; title: string; lines: string[]; images: string[] };
@@ -236,15 +237,19 @@ export function Slides({ doc }: { doc: StudyDoc }) {
           }}
         >
           {isPdf ? (
-            <div className="overflow-hidden rounded-2xl bg-card p-1.5 shadow-card">
-              <PdfPage doc={doc} page={index + 1} zoom={zoom} />
-            </div>
+            <Occlusion doc={doc} slide={index + 1}>
+              <div className="overflow-hidden rounded-2xl bg-card p-1.5 shadow-card">
+                <PdfPage doc={doc} page={index + 1} zoom={zoom} />
+              </div>
+            </Occlusion>
           ) : !slides ? (
             <div className="grid h-56 place-items-center rounded-2xl bg-card shadow-card">
               <Loader2 className="size-6 animate-spin text-primary" />
             </div>
           ) : (
-            <SlideCard slide={current} total={slides.length} />
+            <Occlusion doc={doc} slide={current?.n ?? index + 1}>
+              <SlideCard slide={current} total={slides.length} />
+            </Occlusion>
           )}
 
           <div className="no-print mt-2 flex items-center justify-between gap-2" dir={dir}>
