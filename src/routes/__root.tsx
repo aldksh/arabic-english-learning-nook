@@ -96,12 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Nunito:wght@400;600;700;800;900&display=swap",
-      },
+      { rel: "stylesheet", href: `${BASE}fonts/fonts.css` },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/png", href: `${BASE}favicon.png` },
       { rel: "apple-touch-icon", href: `${BASE}apple-touch-icon.png` },
