@@ -139,6 +139,12 @@ export const en = {
   voiceRowSub:
     "The Gemini voice (Kore), the same one you liked. It needs a connection the first time; an answer you already heard plays with no internet.",
   voiceSample: "Hear a sample",
+  listenTitle: "Listen to the lecture",
+  listenSub: "A spoken walkthrough in Egyptian Arabic, with the English terms kept and the slide or page number said as it goes.",
+  listenPlay: "Listen",
+  listenMaking: "Writing the walkthrough…",
+  listenPlaying: "Playing",
+  listenReady: "Saved on this phone. Tap to listen again, even with no internet.",
   voiceSampleText:
     "المحاضرة دي بتتكلم عن الغشاء الخلوي ووظيفته في تنظيم دخول وخروج المواد من الخلية.",
   addNote: "Add note",
@@ -662,6 +668,12 @@ export const ar: Partial<Record<DictKey, string>> = {
   voiceRowTitle: "صوت القراءة",
   voiceRowSub: "صوت Gemini (Kore) اللي عجبك. محتاج نت أول مرة، والإجابة اللي سمعتها بتشتغل من غير نت.",
   voiceSample: "اسمع عيّنة",
+  listenTitle: "اسمع المحاضرة",
+  listenSub: "شرح مسموع بالمصري، المصطلحات بالإنجليزي زي ما هي، وبيقولك السلايد أو الصفحة وهو ماشي.",
+  listenPlay: "اسمع",
+  listenMaking: "بكتبلك الشرح المسموع…",
+  listenPlaying: "بيتشغل",
+  listenReady: "الشرح محفوظ على الموبايل. دوس تسمعه تاني، حتى من غير نت.",
   voiceSampleText:
     "المحاضرة دي بتتكلم عن الغشاء الخلوي ووظيفته في تنظيم دخول وخروج المواد من الخلية.",
   addNote: "إضافة ملاحظة",

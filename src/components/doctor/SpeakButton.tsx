@@ -1,16 +1,8 @@
 import { Loader2, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
-import { speakTts, stopTts, TtsError, unlockAudio, type TtsErrorKind } from "@/lib/tts";
-
-const OWN: Partial<Record<TtsErrorKind, "ttsNoKey" | "ttsOffline" | "ttsPlayback" | "ttsUnknown">> = {
-  no_key: "ttsNoKey",
-  offline: "ttsOffline",
-  playback: "ttsPlayback",
-  unknown: "ttsUnknown",
-};
+import { speakTts, stopTts, TtsError, unlockAudio } from "@/lib/tts";
+import { VoiceFailureDialog } from "./VoiceFailure";
 
 /**
  * Reads an answer aloud with the Gemini voice. There is no device-voice fallback: if the
@@ -21,7 +13,7 @@ export function SpeakButton({ text }: { text: string }) {
   const { t } = useI18n();
   const [speaking, setSpeaking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<TtsErrorKind | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const alive = useRef(true);
   const run = useRef(0);
 
@@ -68,12 +60,6 @@ export function SpeakButton({ text }: { text: string }) {
       });
   };
 
-  const reason = failure
-    ? OWN[failure]
-      ? t(OWN[failure]!)
-      : t(`err_${failure}` as Parameters<typeof t>[0])
-    : "";
-
   return (
     <>
       <button
@@ -94,20 +80,7 @@ export function SpeakButton({ text }: { text: string }) {
         )}
         {t(busy ? "ttsPreparing" : speaking ? "stopReading" : "listen")}
       </button>
-
-      <Dialog open={failure !== null} onOpenChange={(open) => !open && setFailure(null)}>
-        <DialogContent className="max-w-[22rem] rounded-3xl">
-          <DialogHeader>
-            <DialogTitle className="font-display text-lg">{t("ttsFailTitle")}</DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed">{reason}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="glow" size="pill" className="w-full" onClick={() => setFailure(null)}>
-              {t("voiceHintOk")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <VoiceFailureDialog kind={failure} onClose={() => setFailure(null)} />
     </>
   );
 }

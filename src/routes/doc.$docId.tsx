@@ -27,6 +27,7 @@ import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { Markdown } from "@/components/doctor/Markdown";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
 import { ContentView } from "@/components/doctor/Slides";
+import { ListenLecture } from "@/components/doctor/ListenLecture";
 import { SpeakButton } from "@/components/doctor/SpeakButton";
 import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
@@ -332,6 +333,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
             )}
             <div ref={bottom} />
         <div className="no-print mt-4">
+          <ListenLecture doc={doc} />
           <Button
             type="button"
             variant="glow"

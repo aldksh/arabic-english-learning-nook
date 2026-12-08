@@ -315,7 +315,12 @@ function play(blob: Blob, onStart?: () => void): Promise<void> {
   });
 }
 
-export type SpeakHandlers = { onStart?: () => void; onEnd?: () => void };
+export type SpeakHandlers = {
+  onStart?: () => void;
+  onEnd?: () => void;
+  /** Called as each chunk starts, so a player can show how far in it is. */
+  onProgress?: (index: number, total: number) => void;
+};
 
 /** Reads the answer aloud in the Gemini voice, one cached chunk after another. */
 export async function speakTts(text: string, handlers: SpeakHandlers = {}): Promise<void> {
@@ -330,7 +335,9 @@ export async function speakTts(text: string, handlers: SpeakHandlers = {}): Prom
     if (playbackStopped) return;
     if (!blob) blob = await ttsBlob(chunks[i]!);
     const next = i + 1 < chunks.length ? ttsBlob(chunks[i + 1]!).catch(() => null) : null;
+    const position = i;
     await play(blob, () => {
+      handlers.onProgress?.(position + 1, chunks.length);
       if (!started) {
         started = true;
         handlers.onStart?.();
@@ -340,4 +347,13 @@ export async function speakTts(text: string, handlers: SpeakHandlers = {}): Prom
     pending = next ?? Promise.resolve(null);
   }
   handlers.onEnd?.();
+}
+
+/** Which sentence to show for a voice failure, in the student's language. */
+export function voiceMessageKey(kind: string) {
+  if (kind === "no_key") return "ttsNoKey" as const;
+  if (kind === "offline" || kind === "network") return "ttsOffline" as const;
+  if (kind === "playback") return "ttsPlayback" as const;
+  if (kind === "unknown") return "ttsUnknown" as const;
+  return `err_${kind}`;
 }
