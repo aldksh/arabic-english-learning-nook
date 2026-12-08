@@ -5,20 +5,26 @@ import { BACKUP_APP, buildBackup, backupFingerprint } from "./backup";
  * A client ID is not a secret; the browser token model never uses a client secret.
  */
 export const DRIVE_CLIENT_ID = "713590323169-u4r8gh4481astbqlbhtcpvfmsedduihc.apps.googleusercontent.com";
-const SCOPE = "https://www.googleapis.com/auth/drive.file";
-const FOLDER_NAME = "The Doctor Backups";
-/** How many automatic backups are kept in the folder before the oldest is removed. */
+/**
+ * drive.file lets the app create and read only the files it made itself.
+ * openid/email are only used to show which Google account was picked.
+ */
+const SCOPE = "openid email https://www.googleapis.com/auth/drive.file";
+/** Folder the app keeps its backups in, inside whichever Drive the person chooses. */
+export const DRIVE_FOLDER = "The Doctor Backups";
+/** How many backups are kept in the folder before the oldest is removed. */
 export const DRIVE_KEEP = 7;
 
-const CONNECTED_KEY = "doctor.drive";
-/** Fired when the Drive link is created or removed, so the auto-uploader can start or stop. */
-export const DRIVE_CHANGED = "doctor:drive-changed";
-const FOLDER_KEY = "doctor.driveFolder";
+const ACCOUNT_KEY = "doctor.driveAccount";
+const AUTO_KEY = "doctor.driveAuto";
 const LAST_AT_KEY = "doctor.driveLastAt";
 const LAST_FP_KEY = "doctor.driveLastFp";
+/** Fired when the chosen account, the automatic switch or the link itself changes. */
+export const DRIVE_CHANGED = "doctor:drive-changed";
 
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
+const USERINFO = "https://openidconnect.googleapis.com/v1/userinfo";
 
 export type DriveProblem = "auth" | "denied" | "network" | "api";
 export class DriveError extends Error {
@@ -31,14 +37,23 @@ export class DriveError extends Error {
 
 type TokenResponse = { access_token?: string; expires_in?: number; error?: string };
 
-let cached: { value: string; exp: number } | null = null;
+let cached: { value: string; exp: number; email: string } | null = null;
 let gisLoader: Promise<void> | null = null;
 
-export const driveConnected = () => window.localStorage.getItem(CONNECTED_KEY) === "1";
+/** The Google account chosen last, if any. Remembered for convenience, never uploaded to silently. */
+export const driveAccount = () => window.localStorage.getItem(ACCOUNT_KEY);
+/** Automatic upload after changes. Off unless the person turns it on for a chosen account. */
+export const driveAutoOn = () => window.localStorage.getItem(AUTO_KEY) === "1" && !!driveAccount();
+export function driveSetAuto(on: boolean) {
+  if (on && driveAccount()) window.localStorage.setItem(AUTO_KEY, "1");
+  else window.localStorage.removeItem(AUTO_KEY);
+  window.dispatchEvent(new Event(DRIVE_CHANGED));
+}
 export const driveLastAt = () => Number(window.localStorage.getItem(LAST_AT_KEY) || 0) || null;
+/** Forgets the account on this device. Files already in the person's Drive stay there. */
 export function driveDisconnect() {
-  window.localStorage.removeItem(CONNECTED_KEY);
-  window.localStorage.removeItem(FOLDER_KEY);
+  window.localStorage.removeItem(ACCOUNT_KEY);
+  window.localStorage.removeItem(AUTO_KEY);
   window.localStorage.removeItem(LAST_AT_KEY);
   window.localStorage.removeItem(LAST_FP_KEY);
   cached = null;
@@ -67,28 +82,45 @@ function loadGis(): Promise<void> {
 
 type TokenClient = { requestAccessToken: (overrides?: Record<string, unknown>) => void };
 
+async function whoami(access: string): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(USERINFO, { headers: { Authorization: `Bearer ${access}` } });
+  } catch {
+    throw new DriveError("network");
+  }
+  if (res.status === 401) throw new DriveError("auth");
+  if (!res.ok) throw new DriveError("api");
+  const data = (await res.json()) as { email?: string };
+  if (!data.email) throw new DriveError("api");
+  return data.email;
+}
+
 /**
- * Gets a Drive access token. `interactive` opens Google's consent popup, which must run from a
- * user gesture; without it Google only answers silently when consent already exists.
+ * Gets a Drive access token.
+ * `interactive` opens Google's account chooser, which must run from a user gesture; without it
+ * Google only answers silently, and only for an account that already granted permission.
  */
-export async function driveToken(interactive: boolean): Promise<string> {
-  if (cached && Date.now() < cached.exp - 60_000) return cached.value;
+async function token(interactive: boolean, force = false): Promise<string> {
+  const want = driveAccount() ?? undefined;
+  if (!force && cached && Date.now() < cached.exp - 60_000 && (!want || cached.email === want)) return cached.value;
   await loadGis();
   const gis = (window as unknown as { google?: { accounts?: { oauth2?: { initTokenClient?: (c: unknown) => TokenClient } } } })
     .google?.accounts?.oauth2;
   if (!gis?.initTokenClient) throw new DriveError("network");
-  return new Promise<string>((resolve, reject) => {
+  const got = await new Promise<{ value: string; exp: number }>((resolve, reject) => {
     let settled = false;
     const client = gis.initTokenClient!({
       client_id: DRIVE_CLIENT_ID,
       scope: SCOPE,
-      prompt: interactive ? "" : "none",
+      // "" asks Google to decide; "select_account" always shows the chooser; "none" never shows UI.
+      prompt: interactive ? "select_account" : "none",
+      login_hint: want,
       callback: (res: TokenResponse) => {
         if (settled) return;
         settled = true;
         if (res.access_token) {
-          cached = { value: res.access_token, exp: Date.now() + (res.expires_in ?? 3600) * 1000 };
-          resolve(res.access_token);
+          resolve({ value: res.access_token, exp: Date.now() + (res.expires_in ?? 3600) * 1000 });
         } else {
           reject(new DriveError(res.error === "access_denied" ? "denied" : "auth"));
         }
@@ -106,12 +138,19 @@ export async function driveToken(interactive: boolean): Promise<string> {
       reject(new DriveError("auth"));
     }
   });
+  const email = await whoami(got.value);
+  cached = { value: got.value, exp: got.exp, email };
+  if (window.localStorage.getItem(ACCOUNT_KEY) !== email) {
+    window.localStorage.setItem(ACCOUNT_KEY, email);
+    window.dispatchEvent(new Event(DRIVE_CHANGED));
+  }
+  return got.value;
 }
 
-async function call<T>(token: string, url: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(tokenValue: string, url: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
+    res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${tokenValue}` } });
   } catch {
     throw new DriveError("network");
   }
@@ -120,45 +159,52 @@ async function call<T>(token: string, url: string, init: RequestInit = {}): Prom
   return (await res.json()) as T;
 }
 
-/** The app's own folder; drive.file means it can only ever see files this app created. */
-async function folderId(token: string, create: boolean): Promise<string | null> {
-  const saved = window.localStorage.getItem(FOLDER_KEY);
-  if (saved) return saved;
+/** The app's own folder in the chosen Drive; drive.file means it can only ever see what it created. */
+async function folderId(access: string, create: boolean): Promise<string | null> {
   const q = encodeURIComponent(
-    `mimeType = 'application/vnd.google-apps.folder' and name = '${FOLDER_NAME}' and trashed = false`,
+    `mimeType = 'application/vnd.google-apps.folder' and name = '${DRIVE_FOLDER}' and trashed = false`,
   );
-  const found = await call<{ files?: { id: string }[] }>(token, `${API}/files?q=${q}&spaces=drive&fields=files(id,name)`);
-  if (found.files?.length) {
-    window.localStorage.setItem(FOLDER_KEY, found.files[0]!.id);
-    return found.files[0]!.id;
-  }
+  const found = await call<{ files?: { id: string }[] }>(access, `${API}/files?q=${q}&spaces=drive&fields=files(id,name)`);
+  if (found.files?.length) return found.files[0]!.id;
   if (!create) return null;
-  const made = await call<{ id: string }>(token, `${API}/files?fields=id`, {
+  const made = await call<{ id: string }>(access, `${API}/files?fields=id`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: FOLDER_NAME, mimeType: "application/vnd.google-apps.folder", appProperties: { app: BACKUP_APP } }),
+    body: JSON.stringify({
+      name: DRIVE_FOLDER,
+      mimeType: "application/vnd.google-apps.folder",
+      appProperties: { app: BACKUP_APP },
+    }),
   });
-  window.localStorage.setItem(FOLDER_KEY, made.id);
   return made.id;
 }
 
 export type DriveBackup = { id: string; name: string; createdTime: string; size?: string };
 
-export async function driveList(interactive: boolean): Promise<DriveBackup[]> {
-  const token = await driveToken(interactive);
-  const parent = await folderId(token, false);
+/**
+ * Runs Google's account chooser and remembers the picked account. Nothing is uploaded here:
+ * the caller shows the account and the folder, and only then asks for confirmation.
+ */
+export async function driveChoose(): Promise<string> {
+  await token(true, true);
+  return cached?.email ?? "";
+}
+
+export async function driveList(): Promise<DriveBackup[]> {
+  const access = await token(false);
+  const parent = await folderId(access, false);
   if (!parent) return [];
   const q = encodeURIComponent(`'${parent}' in parents and trashed = false`);
   const res = await call<{ files?: DriveBackup[] }>(
-    token,
+    access,
     `${API}/files?q=${q}&orderBy=createdTime desc&pageSize=25&fields=files(id,name,createdTime,size)`,
   );
   return res.files ?? [];
 }
 
-/** Uploads a fresh backup; returns the file id. Prunes older copies so the folder stays small. */
-export async function driveUpload(token?: string): Promise<{ id: string; name: string }> {
-  const access = token ?? (await driveToken(false));
+/** Uploads a fresh backup to the chosen account; returns the file id. Prunes older copies. */
+export async function driveUpload(): Promise<{ id: string; name: string }> {
+  const access = await token(false);
   const parent = await folderId(access, true);
   if (!parent) throw new DriveError("api");
   const file = await buildBackup();
@@ -184,7 +230,7 @@ export async function driveUpload(token?: string): Promise<{ id: string; name: s
   const saved = (await res.json()) as { id: string; name: string };
   window.localStorage.setItem(LAST_AT_KEY, String(Date.now()));
   window.localStorage.setItem(LAST_FP_KEY, await backupFingerprint());
-  const all = await driveList(true).catch(() => [] as DriveBackup[]);
+  const all = await driveList().catch(() => [] as DriveBackup[]);
   for (const old of all.slice(DRIVE_KEEP)) {
     await fetch(`${API}/files/${old.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${access}` } }).catch(() => {});
   }
@@ -192,10 +238,10 @@ export async function driveUpload(token?: string): Promise<{ id: string; name: s
 }
 
 export async function driveDownload(id: string, name: string): Promise<File> {
-  const token = await driveToken(true);
+  const access = await token(false);
   let res: Response;
   try {
-    res = await fetch(`${API}/files/${id}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
+    res = await fetch(`${API}/files/${id}?alt=media`, { headers: { Authorization: `Bearer ${access}` } });
   } catch {
     throw new DriveError("network");
   }
@@ -205,16 +251,8 @@ export async function driveDownload(id: string, name: string): Promise<File> {
   return new File([blob], name || "the-doctor-backup.zip", { type: "application/zip" });
 }
 
-/** True when this device has already pushed this exact data set. */
+/** True when this device has already pushed this exact data set to the chosen account. */
 export async function driveIsCurrent(): Promise<boolean> {
   const fp = await backupFingerprint();
   return fp === window.localStorage.getItem(LAST_FP_KEY);
-}
-
-export async function driveConnect(): Promise<void> {
-  const token = await driveToken(true);
-  await folderId(token, true);
-  window.localStorage.setItem(CONNECTED_KEY, "1");
-  window.dispatchEvent(new Event(DRIVE_CHANGED));
-  await driveUpload(token);
 }

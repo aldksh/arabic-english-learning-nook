@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import {
   BackupError,
   buildBackup,
@@ -21,13 +22,17 @@ import {
   type RestoreMode,
 } from "@/lib/backup";
 import {
+  DRIVE_CHANGED,
+  DRIVE_FOLDER,
   DriveError,
-  driveConnect,
-  driveConnected,
+  driveAccount,
+  driveAutoOn,
+  driveChoose,
   driveDisconnect,
   driveDownload,
   driveLastAt,
   driveList,
+  driveSetAuto,
   driveUpload,
   type DriveBackup,
 } from "@/lib/drive";
@@ -67,10 +72,13 @@ export function BackupCard() {
     return Number.isFinite(saved) && saved > 0 ? saved : null;
   });
 
-  const [connected, setConnected] = useState(() => driveConnected());
+  const [account, setAccount] = useState<string | null>(() => driveAccount());
+  const [auto, setAuto] = useState(() => driveAutoOn());
   const [driveAt, setDriveAt] = useState<number | null>(() => driveLastAt());
   const [needsTap, setNeedsTap] = useState(false);
   const [driveFiles, setDriveFiles] = useState<DriveBackup[] | null>(null);
+  /** The account just picked in Google's chooser, waiting for the person to confirm the upload. */
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   useEffect(() => {
     const onTap = () => setNeedsTap(true);
@@ -78,11 +86,18 @@ export function BackupCard() {
       setNeedsTap(false);
       setDriveAt(driveLastAt());
     };
+    const sync = () => {
+      setAccount(driveAccount());
+      setAuto(driveAutoOn());
+      setDriveAt(driveLastAt());
+    };
     window.addEventListener("doctor:drive-needs-tap", onTap);
     window.addEventListener("doctor:drive-uploaded", onUp);
+    window.addEventListener(DRIVE_CHANGED, sync);
     return () => {
       window.removeEventListener("doctor:drive-needs-tap", onTap);
       window.removeEventListener("doctor:drive-uploaded", onUp);
+      window.removeEventListener(DRIVE_CHANGED, sync);
     };
   }, []);
 
@@ -145,14 +160,13 @@ export function BackupCard() {
     }
   }
 
-  async function connect() {
+  /** Opens Google's account chooser. Nothing is uploaded until the person confirms below. */
+  async function startBackup() {
     setBusy("connect");
     try {
-      await driveConnect();
-      setConnected(true);
-      setDriveAt(driveLastAt());
+      const email = await driveChoose();
       setNeedsTap(false);
-      toast.success(t("driveConnected"));
+      setConfirming(email);
     } catch (e) {
       toast.error(problemText(t, e));
     } finally {
@@ -160,10 +174,11 @@ export function BackupCard() {
     }
   }
 
-  async function uploadNow() {
+  async function confirmUpload() {
     setBusy("upload");
     try {
       await driveUpload();
+      setConfirming(null);
       setDriveAt(driveLastAt());
       setNeedsTap(false);
       toast.success(t("driveUploaded"));
@@ -175,10 +190,28 @@ export function BackupCard() {
     }
   }
 
+  async function toggleAuto(next: boolean) {
+    if (next && !account) {
+      setBusy("connect");
+      try {
+        await driveChoose();
+      } catch (e) {
+        toast.error(problemText(t, e));
+        return;
+      } finally {
+        setBusy(null);
+      }
+    }
+    driveSetAuto(next);
+    setAuto(driveAutoOn());
+    toast.success(next ? t("driveAutoEnabled") : t("driveAutoOff"));
+  }
+
   async function openDrive() {
     setBusy("list");
     try {
-      setDriveFiles(await driveList(true));
+      if (!driveAccount()) await driveChoose();
+      setDriveFiles(await driveList());
       setNeedsTap(false);
       setDriveAt(driveLastAt());
     } catch (e) {
@@ -187,6 +220,16 @@ export function BackupCard() {
     } finally {
       setBusy(null);
     }
+  }
+
+  function forget() {
+    if (!window.confirm(t("driveDisconnectConfirm"))) return;
+    driveDisconnect();
+    setAccount(null);
+    setAuto(false);
+    setDriveAt(null);
+    setConfirming(null);
+    toast.success(t("driveDisconnected"));
   }
 
   async function restoreFromDrive(file: DriveBackup) {
@@ -244,13 +287,12 @@ export function BackupCard() {
         </p>
         <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{t("driveSub")}</p>
 
-        {connected ? (
-          <p className="mt-2 text-[11px] font-bold text-success">
-            {driveAt ? t("driveLast").replace("{when}", fmt(driveAt)) : t("driveAutoOn")}
-          </p>
-        ) : (
-          <p className="mt-2 text-[11px] font-bold text-muted-foreground">{t("driveNever")}</p>
-        )}
+        <p className="mt-2 text-[11px] font-bold text-foreground">
+          {account ? t("driveAccountLine").replace("{email}", account) : t("driveNoAccount")}
+        </p>
+        <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
+          {driveAt ? t("driveLast").replace("{when}", fmt(driveAt)) : t("driveNever")}
+        </p>
 
         {needsTap && (
           <p className="mt-2 rounded-xl bg-destructive/10 p-2 text-[11px] font-bold text-destructive">
@@ -259,39 +301,39 @@ export function BackupCard() {
         )}
 
         <div className="mt-2 flex flex-wrap gap-2">
-          {!connected ? (
-            <Button type="button" variant="glow" size="pill" onClick={connect} disabled={busy !== null}>
-              {busy === "connect" ? <Loader2 className="animate-spin" /> : <CloudUpload />}
-              {busy === "connect" ? t("driveWorking") : t("driveConnect")}
+          <Button type="button" variant="glow" size="pill" onClick={() => void startBackup()} disabled={busy !== null}>
+            {busy === "connect" ? <Loader2 className="animate-spin" /> : <CloudUpload />}
+            {busy === "connect" ? t("driveWorking") : t("driveBackupNow")}
+          </Button>
+          <Button type="button" variant="soft" size="pill" onClick={() => void openDrive()} disabled={busy !== null}>
+            {busy === "list" ? <Loader2 className="animate-spin" /> : <ArchiveRestore />}
+            {t("driveRestore")}
+          </Button>
+          {account && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="pill"
+              className="text-destructive"
+              onClick={forget}
+              disabled={busy !== null}
+            >
+              <Unplug /> {t("driveDisconnect")}
             </Button>
-          ) : (
-            <>
-              <Button type="button" variant="soft" size="pill" onClick={uploadNow} disabled={busy !== null}>
-                {busy === "upload" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                {t("driveUploadNow")}
-              </Button>
-              <Button type="button" variant="soft" size="pill" onClick={openDrive} disabled={busy !== null}>
-                {busy === "list" ? <Loader2 className="animate-spin" /> : <ArchiveRestore />}
-                {t("driveRestore")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="pill"
-                className="text-destructive"
-                onClick={() => {
-                  if (!window.confirm(t("driveDisconnectConfirm"))) return;
-                  driveDisconnect();
-                  setConnected(false);
-                  setDriveAt(null);
-                  toast.success(t("driveDisconnected"));
-                }}
-                disabled={busy !== null}
-              >
-                <Unplug /> {t("driveDisconnect")}
-              </Button>
-            </>
           )}
+        </div>
+
+        <div className="mt-3 flex items-start justify-between gap-3 rounded-xl bg-card/60 p-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-extrabold">{t("driveAutoToggle")}</p>
+            <p className="text-[10px] font-semibold text-muted-foreground">{t("driveAutoHint")}</p>
+          </div>
+          <Switch
+            checked={auto}
+            onCheckedChange={(v) => void toggleAuto(v)}
+            disabled={busy !== null}
+            aria-label={t("driveAutoToggle")}
+          />
         </div>
       </div>
 
@@ -307,6 +349,51 @@ export function BackupCard() {
           void picked(file);
         }}
       />
+
+      {/* The account just picked: show it, then upload only after the person confirms */}
+      <Dialog open={confirming !== null} onOpenChange={(open) => !open && busy !== "upload" && setConfirming(null)}>
+        <DialogContent className="max-w-[22rem] rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg">{t("driveConfirmTitle")}</DialogTitle>
+            <DialogDescription className="text-xs font-semibold">{t("driveConfirmSub")}</DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-2 text-xs font-semibold">
+            <p className="rounded-2xl bg-secondary p-3">
+              <span className="block text-[10px] font-bold text-muted-foreground">{t("driveConfirmAccount")}</span>
+              <span className="block break-all text-secondary-foreground">{confirming}</span>
+            </p>
+            <p className="rounded-2xl bg-secondary p-3">
+              <span className="block text-[10px] font-bold text-muted-foreground">{t("driveConfirmFolder")}</span>
+              <span className="block text-secondary-foreground">{DRIVE_FOLDER}</span>
+            </p>
+          </div>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button
+              type="button"
+              variant="glow"
+              size="pill"
+              className="w-full"
+              onClick={() => void confirmUpload()}
+              disabled={busy === "upload"}
+            >
+              {busy === "upload" ? <Loader2 className="animate-spin" /> : <CloudUpload />}
+              {busy === "upload" ? t("driveWorking") : t("driveConfirmGo")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="pill"
+              className="w-full"
+              onClick={() => setConfirming(null)}
+              disabled={busy === "upload"}
+            >
+              {t("restoreCancel")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Backups already in Drive, newest first */}
       <Dialog open={driveFiles !== null} onOpenChange={(open) => !open && busy !== "download" && setDriveFiles(null)}>
