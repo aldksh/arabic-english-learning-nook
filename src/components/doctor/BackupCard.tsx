@@ -1,5 +1,5 @@
-import { ArchiveRestore, CloudDownload, HardDriveDownload, Loader2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArchiveRestore, CloudDownload, CloudUpload, HardDriveDownload, Loader2, RefreshCw, Unplug } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +20,17 @@ import {
   type ParsedBackup,
   type RestoreMode,
 } from "@/lib/backup";
+import {
+  DriveError,
+  driveConnect,
+  driveConnected,
+  driveDisconnect,
+  driveDownload,
+  driveLastAt,
+  driveList,
+  driveUpload,
+  type DriveBackup,
+} from "@/lib/drive";
 import { useI18n } from "@/lib/i18n";
 import type { DictKey } from "@/lib/i18n-dict";
 import { useDocs, useRefresh } from "@/lib/queries";
@@ -33,21 +44,47 @@ function problemText(t: (k: DictKey) => string, error: unknown) {
     if (error.kind === "not_zip") return t("backupBadZip");
     return t("backupBadFile");
   }
+  if (error instanceof DriveError) {
+    if (error.kind === "auth") return t("driveErrAuth");
+    if (error.kind === "denied") return t("driveErrDenied");
+    if (error.kind === "network") return t("driveErrNetwork");
+    return t("driveErrApi");
+  }
   return t("backupBadFile");
 }
 
-/** One card in Settings: back everything up into a single file, or put a backup back. */
+/** Settings card: local backup and restore, plus the automatic Google Drive copy. */
 export function BackupCard() {
   const { t, lang } = useI18n();
   const refresh = useRefresh();
   const { data: docs } = useDocs();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState<"export" | "read" | "restore" | null>(null);
+
+  const [busy, setBusy] = useState<"export" | "read" | "restore" | "connect" | "upload" | "list" | "download" | null>(null);
   const [pending, setPending] = useState<ParsedBackup | null>(null);
   const [last, setLast] = useState<number | null>(() => {
     const saved = Number(window.localStorage.getItem(LAST_KEY));
     return Number.isFinite(saved) && saved > 0 ? saved : null;
   });
+
+  const [connected, setConnected] = useState(() => driveConnected());
+  const [driveAt, setDriveAt] = useState<number | null>(() => driveLastAt());
+  const [needsTap, setNeedsTap] = useState(false);
+  const [driveFiles, setDriveFiles] = useState<DriveBackup[] | null>(null);
+
+  useEffect(() => {
+    const onTap = () => setNeedsTap(true);
+    const onUp = () => {
+      setNeedsTap(false);
+      setDriveAt(driveLastAt());
+    };
+    window.addEventListener("doctor:drive-needs-tap", onTap);
+    window.addEventListener("doctor:drive-uploaded", onUp);
+    return () => {
+      window.removeEventListener("doctor:drive-needs-tap", onTap);
+      window.removeEventListener("doctor:drive-uploaded", onUp);
+    };
+  }, []);
 
   const fmt = (n: number) =>
     new Date(n).toLocaleString(lang === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -108,6 +145,70 @@ export function BackupCard() {
     }
   }
 
+  async function connect() {
+    setBusy("connect");
+    try {
+      await driveConnect();
+      setConnected(true);
+      setDriveAt(driveLastAt());
+      setNeedsTap(false);
+      toast.success(t("driveConnected"));
+    } catch (e) {
+      toast.error(problemText(t, e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function uploadNow() {
+    setBusy("upload");
+    try {
+      await driveUpload();
+      setDriveAt(driveLastAt());
+      setNeedsTap(false);
+      toast.success(t("driveUploaded"));
+    } catch (e) {
+      if (e instanceof DriveError && e.kind === "auth") setNeedsTap(true);
+      toast.error(problemText(t, e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function openDrive() {
+    setBusy("list");
+    try {
+      setDriveFiles(await driveList(true));
+      setNeedsTap(false);
+      setDriveAt(driveLastAt());
+    } catch (e) {
+      if (e instanceof DriveError && e.kind === "auth") setNeedsTap(true);
+      toast.error(problemText(t, e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function restoreFromDrive(file: DriveBackup) {
+    setBusy("download");
+    try {
+      const blob = await driveDownload(file.id, file.name);
+      const parsed = await readBackup(blob);
+      setDriveFiles(null);
+      setPending(parsed);
+    } catch (e) {
+      toast.error(problemText(t, e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const bytes = (n?: string) => {
+    const v = Number(n ?? 0);
+    if (!v) return "";
+    return v > 1024 * 1024 ? `${(v / 1024 / 1024).toFixed(1)} MB` : `${Math.round(v / 1024)} KB`;
+  };
+
   return (
     <div className="rounded-3xl bg-card p-4 shadow-card">
       <div className="flex items-center gap-3">
@@ -129,19 +230,70 @@ export function BackupCard() {
           {busy === "export" ? <Loader2 className="animate-spin" /> : <CloudDownload />}
           {busy === "export" ? t("backupBusy") : t("backupNow")}
         </Button>
-        <Button
-          type="button"
-          variant="soft"
-          size="pill"
-          onClick={() => inputRef.current?.click()}
-          disabled={busy !== null}
-        >
+        <Button type="button" variant="soft" size="pill" onClick={() => inputRef.current?.click()} disabled={busy !== null}>
           {busy === "read" ? <Loader2 className="animate-spin" /> : <ArchiveRestore />}
           {t("restoreNow")}
         </Button>
       </div>
 
       <p className="mt-3 text-[11px] font-semibold text-muted-foreground">{t("backupNoKey")}</p>
+
+      <div className="mt-4 rounded-2xl bg-secondary p-3">
+        <p className="flex items-center gap-2 text-sm font-extrabold">
+          <CloudUpload className="size-4" /> {t("driveTitle")}
+        </p>
+        <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{t("driveSub")}</p>
+
+        {connected ? (
+          <p className="mt-2 text-[11px] font-bold text-success">
+            {driveAt ? t("driveLast").replace("{when}", fmt(driveAt)) : t("driveAutoOn")}
+          </p>
+        ) : (
+          <p className="mt-2 text-[11px] font-bold text-muted-foreground">{t("driveNever")}</p>
+        )}
+
+        {needsTap && (
+          <p className="mt-2 rounded-xl bg-destructive/10 p-2 text-[11px] font-bold text-destructive">
+            {t("driveNeedsTap")}
+          </p>
+        )}
+
+        <div className="mt-2 flex flex-wrap gap-2">
+          {!connected ? (
+            <Button type="button" variant="glow" size="pill" onClick={connect} disabled={busy !== null}>
+              {busy === "connect" ? <Loader2 className="animate-spin" /> : <CloudUpload />}
+              {busy === "connect" ? t("driveWorking") : t("driveConnect")}
+            </Button>
+          ) : (
+            <>
+              <Button type="button" variant="soft" size="pill" onClick={uploadNow} disabled={busy !== null}>
+                {busy === "upload" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                {t("driveUploadNow")}
+              </Button>
+              <Button type="button" variant="soft" size="pill" onClick={openDrive} disabled={busy !== null}>
+                {busy === "list" ? <Loader2 className="animate-spin" /> : <ArchiveRestore />}
+                {t("driveRestore")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="pill"
+                className="text-destructive"
+                onClick={() => {
+                  if (!window.confirm(t("driveDisconnectConfirm"))) return;
+                  driveDisconnect();
+                  setConnected(false);
+                  setDriveAt(null);
+                  toast.success(t("driveDisconnected"));
+                }}
+                disabled={busy !== null}
+              >
+                <Unplug /> {t("driveDisconnect")}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
 
       <input
         ref={inputRef}
@@ -155,6 +307,44 @@ export function BackupCard() {
           void picked(file);
         }}
       />
+
+      {/* Backups already in Drive, newest first */}
+      <Dialog open={driveFiles !== null} onOpenChange={(open) => !open && busy !== "download" && setDriveFiles(null)}>
+        <DialogContent className="max-w-[22rem] rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg">{t("driveListTitle")}</DialogTitle>
+            <DialogDescription className="text-xs font-semibold">{t("driveKeepNote")}</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-64 space-y-2 overflow-y-auto">
+            {driveFiles?.length ? (
+              driveFiles.map((file) => (
+                <button
+                  key={file.id}
+                  type="button"
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl bg-secondary p-3 text-start"
+                  onClick={() => void restoreFromDrive(file)}
+                  disabled={busy !== null}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-extrabold">{fmt(Date.parse(file.createdTime))}</span>
+                    <span className="block truncate text-[11px] font-semibold text-muted-foreground">
+                      {file.name} {bytes(file.size) && `· ${bytes(file.size)}`}
+                    </span>
+                  </span>
+                  {busy === "download" ? <Loader2 className="size-4 animate-spin" /> : <ArchiveRestore className="size-4" />}
+                </button>
+              ))
+            ) : (
+              <p className="rounded-2xl bg-secondary p-3 text-xs font-semibold text-muted-foreground">{t("driveEmpty")}</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" size="pill" className="w-full" onClick={() => setDriveFiles(null)}>
+              {t("restoreCancel")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={pending !== null} onOpenChange={(open) => !open && busy !== "restore" && setPending(null)}>
         <DialogContent className="max-w-[22rem] rounded-3xl">

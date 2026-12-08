@@ -5,6 +5,7 @@ import { I18nProvider, useI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 import { BottomNav } from "./BottomNav";
 import { SideMenuProvider } from "./SideMenu";
+import { useDriveAutoBackup } from "./useDriveAutoBackup";
 
 function OfflineBanner() {
   const { t } = useI18n();
@@ -29,6 +30,7 @@ function OfflineBanner() {
 
 function Frame({ children }: { children: ReactNode }) {
   const { dir } = useI18n();
+  useDriveAutoBackup();
   useEffect(() => {
     // Registers the (cache-free) service worker so Chrome treats the app as installable.
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;

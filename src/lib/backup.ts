@@ -360,3 +360,16 @@ export async function restoreBackup(parsed: ParsedBackup, mode: RestoreMode): Pr
     bytes: manifest.counts?.bytes ?? 0,
   };
 }
+
+/** A cheap value that changes whenever the device's data changes, so we never re-upload the same set. */
+export async function backupFingerprint(): Promise<string> {
+  const d = await db();
+  const docs = await d.getAll("docs");
+  const counts = await Promise.all(
+    (["messages", "notes", "sets", "similar", "plans", "decks", "exams", "mistakes", "ask", "drafts"] as const).map(
+      async (store) => (await d.getAllKeys(store)).length,
+    ),
+  );
+  const docWeight = docs.reduce((sum, doc) => sum + doc.updatedAt + doc.size, 0);
+  return [docs.length, docWeight, readSavedSubjects().length, ...counts].join(":");
+}
