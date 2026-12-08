@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ar, en } from "@/lib/i18n-dict";
-import { QUICK_ACTIONS } from "@/lib/quick-actions";
+import { EXAM_EVE, QUICK_ACTIONS } from "@/lib/quick-actions";
 
 describe("exam-eve summary", () => {
-  it("is the first quick action on a file page", () => {
-    expect(QUICK_ACTIONS[0]).toEqual({ label: "quickExamEve", prompt: "promptExamEve", strong: true });
+  it("is offered on the file page", () => {
+    expect(EXAM_EVE).toEqual({ label: "quickExamEve", prompt: "promptExamEve" });
+    expect(QUICK_ACTIONS.some((q) => q.label === "quickExamEve")).toBe(false);
   });
   it("has an Arabic label and prompt", () => {
     const a = ar as Record<string, string>;
@@ -28,7 +29,7 @@ describe("exam-eve summary", () => {
   });
   it("labels every quick action in both languages", () => {
     const a = ar as Record<string, string>;
-    for (const q of QUICK_ACTIONS) {
+    for (const q of [EXAM_EVE, ...QUICK_ACTIONS]) {
       expect(en[q.label]).toBeTruthy();
       expect((ar as Record<string, string>)[q.label]).toBeTruthy();
       expect(en[q.prompt]).toBeTruthy();

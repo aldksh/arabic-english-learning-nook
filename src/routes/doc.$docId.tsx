@@ -33,7 +33,7 @@ import { repo, uid } from "@/lib/db";
 import { printSection } from "@/lib/export";
 import { blobToBase64, docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
-import { QUICK_ACTIONS } from "@/lib/quick-actions";
+import { EXAM_EVE, QUICK_ACTIONS } from "@/lib/quick-actions";
 import { useDoc, useMessages, useNotes, useRefresh } from "@/lib/queries";
 import type { ChatMessage, StudyDoc } from "@/lib/types";
 
@@ -332,14 +332,19 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
             )}
             <div ref={bottom} />
         <div className="no-print mt-4">
+          <Button
+            type="button"
+            variant="glow"
+            size="pill"
+            className="mb-2 w-full gap-2"
+            onClick={() => ask(t(EXAM_EVE.prompt))}
+          >
+            <Sparkles className="size-4" /> {t(EXAM_EVE.label)}
+          </Button>
           <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
             {QUICK_ACTIONS.map((qk) => (
-              <Chip
-                key={qk.label}
-                onClick={() => ask(t(qk.prompt))}
-                className={`h-9 text-xs shadow-card ${qk.strong ? "bg-gradient-primary text-primary-foreground" : "bg-card"}`}
-              >
-                <Sparkles className={`size-3.5 ${qk.strong ? "" : "text-gold-deep"}`} /> {t(qk.label)}
+              <Chip key={qk.label} onClick={() => ask(t(qk.prompt))} className="h-9 bg-card text-xs shadow-card">
+                <Sparkles className="size-3.5 text-gold-deep" /> {t(qk.label)}
               </Chip>
             ))}
           </div>

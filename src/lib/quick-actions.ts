@@ -1,11 +1,13 @@
 import type { DictKey } from "./i18n-dict";
 
-/**
- * The chips above the ask box on a file page, in display order.
- * `strong` marks the headline action, drawn filled instead of plain.
- */
-export const QUICK_ACTIONS: { label: DictKey; prompt: DictKey; strong?: boolean }[] = [
-  { label: "quickExamEve", prompt: "promptExamEve", strong: true },
+/** The headline action above the chips on a file page: the exam-eve summary. */
+export const EXAM_EVE: { label: DictKey; prompt: DictKey } = {
+  label: "quickExamEve",
+  prompt: "promptExamEve",
+};
+
+/** The plain chips under it, in display order. */
+export const QUICK_ACTIONS: { label: DictKey; prompt: DictKey }[] = [
   { label: "quickIntro", prompt: "promptIntro" },
   { label: "quickSummary", prompt: "promptSummary" },
   { label: "quickSimplify", prompt: "promptSimplify" },
