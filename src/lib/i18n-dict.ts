@@ -136,9 +136,12 @@ export const en = {
   quickExamples: "Give examples",
   quickDetailed: "Explain every line",
   quickQuiz: "Quiz me",
+  quickExamEve: "Exam-eve summary",
   promptIntro:
     "Explain the whole file part by part. Write the explanation in plain Arabic and keep scientific terms in English.",
   promptSummary: "Summarize this file clearly, with the key points as a bulleted list.",
+  promptExamEve:
+    "Give me an exam-eve summary of this file: the key points only, every definition in the file, the comparisons and differences that usually get asked about, the numbers and classifications, and a short list of the questions most likely to come up. Keep it short and scannable, in Egyptian colloquial Arabic, with the scientific and medical terms in English exactly as they appear in the file.",
   promptSimplify: "Explain the content of this file in very simple words, as if I'm a beginner. Write it in Egyptian colloquial Arabic, keeping the scientific and medical terms in English as they appear in the file.",
   promptExamples: "Give me clear, practical examples that illustrate the main ideas of this file.",
   promptDetailed: "Explain every part and every line of this file thoroughly, piece by piece, leaving nothing out. Write the explanation in Egyptian colloquial Arabic, but keep the scientific and medical terms in English exactly as they appear in the file.",
@@ -639,8 +642,11 @@ export const ar: Partial<Record<DictKey, string>> = {
   quickExamples: "أعطني أمثلة",
   quickDetailed: "اشرح كل حرف",
   quickQuiz: "اختبرني",
+  quickExamEve: "ملخص ليلة الامتحان",
   promptIntro: "اشرح الملف كاملا جزءا جزءا، الشرح بالعامية المصرية والمصطلحات بالإنجليزي زي ما هي في الملف",
   promptSummary: "لخّص هذا الملف بوضوح، مع النقاط الرئيسية في قائمة.",
+  promptExamEve:
+    "اعمل لي ملخص ليلة الامتحان للملف ده: النقاط المهمة بس، وكل تعريف في الملف، والمقارنات والفروق اللي بتتسأل عنها، والأرقام والتصنيفات، وفي الآخر قائمة قصيرة بأكتر الأسئلة المتوقعة. خليه قصير وسهل تمسحه بعينك بسرعة، بالعامية المصرية، والمصطلحات العلمية والطبية بالإنجليزي زي ما هي في الملف.",
   promptSimplify: "اشرح محتوى هذا الملف بكلمات بسيطة جدًا وكأنني مبتدئ، بالعامية المصرية، والمصطلحات العلمية والطبية بالإنجليزي زي ما هي في الملف.",
   promptExamples: "أعطني أمثلة واضحة وعملية توضّح الأفكار الرئيسية في هذا الملف.",
   promptDetailed: "اشرح كل جزء وكل حرف داخل الملف بالتفصيل، جزءًا جزءًا، من غير ما تسيب حاجة. الشرح يكون بالعامية المصرية، لكن المصطلحات العلمية والطبية تتكتب بالإنجليزي زي ما هي في الملف.",
