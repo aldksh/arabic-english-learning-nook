@@ -414,12 +414,12 @@ export function BackupCard() {
                 <button
                   key={file.id}
                   type="button"
-                  className="flex w-full items-center justify-between gap-2 rounded-2xl bg-secondary p-3 text-start"
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl bg-secondary p-3 text-start text-secondary-foreground"
                   onClick={() => void restoreFromDrive(file)}
                   disabled={busy !== null}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-extrabold">{fmt(Date.parse(file.createdTime))}</span>
+                    <span className="block truncate text-xs font-extrabold text-secondary-foreground">{fmt(Date.parse(file.createdTime))}</span>
                     <span className="block truncate text-[11px] font-semibold text-muted-foreground">
                       {file.name} {bytes(file.size) && `· ${bytes(file.size)}`}
                     </span>
