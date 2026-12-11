@@ -408,14 +408,26 @@
 .prose-doctor p {
   margin: 0.5em 0;
 }
-/* Mixed Arabic/English answers: a paragraph takes its direction from its own first
-   strong character, so a fully English line is not laid out ragged inside an RTL page.
-   Headings and bullets are left out on purpose: an English stage title, or a bullet that
-   opens with an English term, must stay in the Arabic line instead of flipping the block. */
+/* Mixed Arabic/English answers: every block takes its direction from its own first strong
+   character, so an English-only line reads left to right with its full stop where it belongs,
+   and an Arabic line stays right to left. Inline English (a term, a coloured phrase, a bold
+   word) is isolated, so it never flips the direction of the Arabic line it sits in. */
 .prose-doctor p,
+.prose-doctor li,
+.prose-doctor h1,
+.prose-doctor h2,
+.prose-doctor h3,
+.prose-doctor h4,
 .prose-doctor td,
 .prose-doctor th {
   unicode-bidi: plaintext;
+}
+.prose-doctor .en-term,
+.prose-doctor .def,
+.prose-doctor .warn,
+.prose-doctor strong,
+.prose-doctor mark {
+  unicode-bidi: isolate;
 }
 .prose-doctor ul,
 .prose-doctor ol {
@@ -431,6 +443,11 @@
 .prose-doctor li {
   margin: 0.3em 0;
   padding-inline-start: 0.15em;
+}
+/* An English-only bullet runs left to right, so its marker sits on the left: give it the room
+   the Arabic list spends on the right. */
+.prose-doctor li[dir="ltr"] {
+  margin-inline-start: 1.3em;
 }
 .prose-doctor ul > li::marker {
   color: var(--gold-deep);
