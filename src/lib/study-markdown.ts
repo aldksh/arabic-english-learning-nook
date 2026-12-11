@@ -4,6 +4,7 @@
  *  - "==text==" becomes a highlighted <mark>
  *  - "!!text!!" (and any stray ⟦text⟧ from the file reader) becomes <mark class="prof"> — the professor's emphasis
  *  - "((Core / Nucleus of stone))" becomes the English term: blue bold inside its own parentheses
+ *  - "++text++" becomes a definition or key term (green), "%%text%%" a warning or danger sign (red)
  *  - "(ص 14، 15)" / "(p. 14)" becomes a quiet page reference
  *  - "### 1. Nidus formation" becomes a stage heading with the number picked out
  */
@@ -42,8 +43,8 @@ const ALIASES: Record<string, CalloutKind> = {
 
 const MARKER = /^\s*\[!([A-Za-z_]+)\][ \t]*/;
 /** Everything the tutor writes inline that gets its own styling. Order matters: a term is matched before a page reference. */
-const INLINE = /==([^=\n][^\n]*?)==|!!(?=\S)([^!\n]+?)(?<=\S)!!|⟦([^⟧\n]+)⟧|\(\(([^()\n]{1,200})\)\)|(\((?:ص|ص\.|p\.|pp\.)\s*[0-9٠-٩][^()\n]{0,24}\))/g;
-const MAYBE_INLINE = /==|!!|⟦|\(\(|\((?:ص|p\.|pp\.)/;
+const INLINE = /==([^=\n][^\n]*?)==|!!(?=\S)([^!\n]+?)(?<=\S)!!|⟦([^⟧\n]+)⟧|\(\(([^()\n]{1,200})\)\)|\+\+([^+\n]{1,200})\+\+|%%([^%\n]{1,200})%%|(\((?:ص|ص\.|p\.|pp\.)\s*[0-9٠-٩][^()\n]{0,24}\))/g;
+const MAYBE_INLINE = /==|!!|⟦|\(\(|\+\+|%%|\((?:ص|p\.|pp\.)/;
 /** "### 1. Nidus formation" — the number in front of a stage title. */
 const STAGE = /^(\d{1,2})\s*[.):-]\s+/;
 
@@ -108,7 +109,9 @@ function splitInline(value: string): MdNode[] | null {
   for (let m = INLINE.exec(value); m; m = INLINE.exec(value)) {
     if (m.index > last) out.push({ type: "text", value: value.slice(last, m.index) });
     if (m[4] !== undefined) out.push(span("en-term", `(${m[4]})`));
-    else if (m[5] !== undefined) out.push(span("pgref", m[5]));
+    else if (m[5] !== undefined) out.push(span("def", m[5]));
+    else if (m[6] !== undefined) out.push(span("warn", m[6]));
+    else if (m[7] !== undefined) out.push(span("pgref", m[7]));
     else {
       const prof = m[1] === undefined;
       out.push({
