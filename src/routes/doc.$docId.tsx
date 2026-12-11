@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Bookmark, ExternalLink, ImagePlus, Mic, Pencil, Plus, Square, X, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -31,6 +31,7 @@ import { ListenLecture } from "@/components/doctor/ListenLecture";
 import { SpeakButton } from "@/components/doctor/SpeakButton";
 import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
+import { liveRun, rememberDoc, rememberScroll, scrollFor } from "@/lib/explain-session";
 import { printSection } from "@/lib/export";
 import { blobToBase64, docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
@@ -91,8 +92,11 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
   const msgs = useMessages(doc.id).data ?? [];
   const notes = useNotes(doc.id).data ?? [];
   const [input, setInput] = useState("");
-  const [pending, setPending] = useState<string | null>(null);
-  const [streaming, setStreaming] = useState("");
+  // The answer being written lives outside the page, so leaving the tab does not lose it.
+  const live = useSyncExternalStore(liveRun.subscribe, liveRun.get, () => null);
+  const finishedRuns = useSyncExternalStore(liveRun.subscribe, liveRun.finishedCount, () => 0);
+  const streaming = live?.docId === doc.id ? live.text : "";
+  const pending = live?.docId === doc.id;
   const [error, setError] = useState<{ kind: string; prompt: string; media?: ChatMessage["media"] | null } | null>(null);
   const [tab, setTab] = useState("chat");
   const [noteDraft, setNoteDraft] = useState("");
@@ -127,9 +131,42 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
     }
   };
 
+  // Coming back to a file he was reading: hold his place instead of jumping to the end.
+  const pendingScroll = useRef<number | null>(scrollFor(doc.id) || null);
   useEffect(() => {
+    rememberDoc(doc.id);
+  }, [doc.id]);
+  useEffect(() => {
+    const y = pendingScroll.current;
+    if (y == null || !msgs.length) return;
+    const id = window.setTimeout(() => {
+      window.scrollTo(0, y);
+      pendingScroll.current = null;
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [msgs.length]);
+  useEffect(() => {
+    let timer = 0;
+    const onScroll = () => {
+      const y = window.scrollY;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => rememberScroll(doc.id, y), 150);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+    };
+  }, [doc.id]);
+  useEffect(() => {
+    if (pendingScroll.current != null) return;
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs.length, streaming]);
+  // A run that finished while he was on another tab: pull the saved answer in.
+  useEffect(() => {
+    if (finishedRuns) void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishedRuns]);
 
   const ask = async (prompt: string, attached: ChatMessage["media"] | null = null) => {
     const text = prompt.trim() || (attached ? t(attached.kind === "image" ? "imageDefaultPrompt" : "voiceDefaultPrompt") : "");
@@ -142,8 +179,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
     const userMsg: ChatMessage = { id: uid(), docId: doc.id, role: "user", text, ...(attached ? { media: attached } : {}), createdAt: Date.now() };
     await repo.putMessage(userMsg);
     await refresh();
-    setPending(text);
-    setStreaming("");
+    liveRun.start(doc.id);
     const contents: Content[] = [
       { role: "user", parts: [{ text: docContext(doc.name, doc.text) }] },
       { role: "model", parts: [{ text: "I've read the file. What would you like to know?" }] },
@@ -151,14 +187,13 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
       { role: "user", parts: attached ? [{ inlineData: { mimeType: attached.mime, data: await blobToBase64(attached.blob) } }, { text }] : [{ text }] },
     ];
     try {
-      const full = await stream({ system: TUTOR_SYSTEM, contents }, setStreaming);
+      const full = await stream({ system: TUTOR_SYSTEM, contents }, (t) => liveRun.update(doc.id, t));
       await repo.putMessage({ id: uid(), docId: doc.id, role: "model", text: full, createdAt: Date.now() });
       await repo.putDoc({ ...doc, updatedAt: Date.now() });
     } catch (e) {
       setError({ kind: e instanceof GeminiError ? e.kind : "unknown", prompt: text, media: attached });
     } finally {
-      setPending(null);
-      setStreaming("");
+      liveRun.end(doc.id);
       await refresh();
     }
   };
@@ -224,6 +259,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
         title={doc.name}
         subtitle={`${formatSize(doc.size)} · ${doc.text.length.toLocaleString()} ${t("chars")}`}
         back
+        onBack={() => navigate({ to: "/explain" })}
         action={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
