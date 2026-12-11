@@ -248,7 +248,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
           </DropdownMenu>
         }
       />
-      <Panel className="doc-panel">
+      <Panel className="doc-panel doc-panel-wide">
         <KeyNotice />
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="grid h-11 w-full grid-cols-3 items-stretch gap-1 rounded-2xl border border-border/70 bg-card p-1 shadow-card">
@@ -289,7 +289,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
                     <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p>
                   </div>
                 ) : (
-                  <div key={m.id} className="me-2 rounded-3xl rounded-es-md bg-card px-4 py-3 shadow-card">
+                  <div key={m.id} className="answer-card me-1 rounded-3xl rounded-es-md bg-card px-2 py-2.5 shadow-card">
                     <Markdown>{m.text}</Markdown>
                     <div className="no-print mt-1 flex flex-wrap items-center justify-end gap-1">
                       <button
@@ -305,7 +305,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
                 ),
               )}
               {pending && (
-                <div className="me-2 rounded-3xl rounded-es-md bg-card px-4 py-3 shadow-card">
+                <div className="answer-card me-1 rounded-3xl rounded-es-md bg-card px-2 py-2.5 shadow-card">
                   {streaming ? (
                     <Markdown>{streaming}</Markdown>
                   ) : (
