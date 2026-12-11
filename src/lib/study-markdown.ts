@@ -127,6 +127,22 @@ function splitInline(value: string): MdNode[] | null {
   return out;
 }
 
+/** The direction of the first letter in a block: an English-only bullet should read left to right. */
+const FIRST_STRONG = /[A-Za-z\u0600-\u06FF]/;
+
+function plainText(node: MdNode): string {
+  if (node.value) return node.value;
+  return (node.children ?? []).map(plainText).join(" ");
+}
+
+function blockDir(node: MdNode) {
+  if (node.type !== "listItem") return;
+  // English terms written ((…)) are inline; they must not decide the direction of the bullet.
+  const hit = FIRST_STRONG.exec(plainText(node).replace(/\(\([^()]*\)\)/g, " "));
+  if (!hit || !/[A-Za-z]/.test(hit[0])) return;
+  node.data = { ...node.data, hProperties: { ...(node.data?.hProperties as object | undefined), dir: "ltr" } };
+}
+
 /** Picks the number out of a stage heading so it can be coloured on its own. */
 function markStage(node: MdNode) {
   if (node.type !== "heading" || node.depth !== 3) return;
@@ -145,6 +161,7 @@ function markStage(node: MdNode) {
 function walk(node: MdNode) {
   if (node.type === "blockquote") toCallout(node);
   if (node.type === "heading") markStage(node);
+  blockDir(node);
   if (!node.children) return;
   const next: MdNode[] = [];
   for (const child of node.children) {
