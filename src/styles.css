@@ -473,6 +473,20 @@
   color: color-mix(in oklab, var(--tile-blue) 88%, var(--card-foreground));
   font-weight: 700;
 }
+/* The colour code, so a page can be read at a glance:
+   green = a definition or key term, red = a warning or a danger sign. */
+.prose-doctor .def,
+.file-text .def {
+  color: color-mix(in oklab, var(--tile-green) 85%, var(--card-foreground));
+  font-weight: 700;
+}
+/* No padding or radius: a wrapped warning must stay inside its own line box, like the highlight. */
+.prose-doctor .warn,
+.file-text .warn {
+  color: color-mix(in oklab, var(--destructive) 85%, var(--card-foreground));
+  font-weight: 700;
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+}
 /* Where a point came from: "(ص 14، 15)" — present but quiet, so it never competes with the text. */
 .prose-doctor .pgref,
 .file-text .pgref {
@@ -570,7 +584,7 @@
   color: color-mix(in oklab, var(--c) 72%, var(--card-foreground));
 }
 .prose-doctor .callout-definition {
-  --c: var(--tile-blue);
+  --c: var(--tile-green);
 }
 .prose-doctor .callout-key {
   --c: var(--gold-deep);
