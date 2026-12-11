@@ -366,26 +366,40 @@
 }
 .prose-doctor h2 {
   font-size: 1.2rem;
+  font-weight: 700;
   margin: 1.2em 0 0.55em;
   padding: 0.45em 0.8em;
   border-radius: 0.9rem;
   border-inline-start: 4px solid var(--primary-glow);
   background: color-mix(in oklab, var(--primary-glow) 11%, var(--card));
 }
+/* A stage title: "### 1. Nidus formation" — bold dark title with its number picked out,
+   and it wraps like normal text instead of as a flex row. */
 .prose-doctor h3 {
-  font-size: var(--text-base);
-  margin: 1em 0 0.4em;
-  display: flex;
-  align-items: center;
-  gap: 0.45em;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--card-foreground);
+  margin: 1.15em 0 0.4em;
+  line-height: 1.5;
 }
 .prose-doctor h3::before {
   content: "";
-  width: 0.55em;
-  height: 0.55em;
-  flex-shrink: 0;
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline-end: 0.45em;
+  vertical-align: middle;
   border-radius: 999px;
   background: var(--gold-deep);
+}
+.prose-doctor h3 .stage-num {
+  color: var(--gold-deep);
+  font-weight: 700;
+  margin-inline-end: 0.3em;
+}
+/* A numbered stage already carries its own marker, so it does not need the gold dot too. */
+.prose-doctor h3:has(.stage-num)::before {
+  display: none;
 }
 .prose-doctor h4 {
   font-size: var(--text-base);
@@ -394,14 +408,11 @@
 .prose-doctor p {
   margin: 0.5em 0;
 }
-/* Mixed Arabic/English answers: each block takes its direction from its own first
-   strong character, so English lines are not laid out ragged inside an RTL page. */
+/* Mixed Arabic/English answers: a paragraph takes its direction from its own first
+   strong character, so a fully English line is not laid out ragged inside an RTL page.
+   Headings and bullets are left out on purpose: an English stage title, or a bullet that
+   opens with an English term, must stay in the Arabic line instead of flipping the block. */
 .prose-doctor p,
-.prose-doctor li,
-.prose-doctor h1,
-.prose-doctor h2,
-.prose-doctor h3,
-.prose-doctor h4,
 .prose-doctor td,
 .prose-doctor th {
   unicode-bidi: plaintext;
@@ -454,6 +465,20 @@
   font-weight: var(--font-weight-normal);
   color: color-mix(in oklab, var(--prof) 80%, var(--card-foreground));
   background: color-mix(in oklab, var(--prof) 13%, transparent);
+}
+/* The English term the doctor keeps in English, inside its own parentheses: blue and bold
+   so the eye can pick it out of the Arabic line. */
+.prose-doctor .en-term,
+.file-text .en-term {
+  color: color-mix(in oklab, var(--tile-blue) 88%, var(--card-foreground));
+  font-weight: 700;
+}
+/* Where a point came from: "(ص 14، 15)" — present but quiet, so it never competes with the text. */
+.prose-doctor .pgref,
+.file-text .pgref {
+  color: color-mix(in oklab, var(--card-foreground) 55%, transparent);
+  font-size: 0.92em;
+  white-space: nowrap;
 }
 /* Inside a callout the whole box is already tinted, so the emphasis is plain red text. */
 .prose-doctor .callout mark {
