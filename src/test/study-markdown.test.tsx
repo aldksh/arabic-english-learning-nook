@@ -31,6 +31,29 @@ describe("study explanation formatting", () => {
   });
 });
 
+describe("doctor's note layout", () => {
+  it("shows an English term blue bold inside its own parentheses", () => {
+    const out = html("النواة الأساسية للحصوة ((Core / Nucleus of stone)) في الكلية.");
+    expect(out).toContain('<span class="en-term">(Core / Nucleus of stone)</span>');
+    expect(out).not.toContain("((");
+  });
+
+  it("leaves ordinary Arabic parentheses alone", () => {
+    expect(html("النواة (الجزء الأساسي) موجودة")).not.toContain("en-term");
+  });
+
+  it("quietly marks the page a point came from, in Arabic and in English", () => {
+    expect(html("ترسيب المذابات (ص 14، 15).")).toContain('<span class="pgref">(ص 14، 15)</span>');
+    expect(html("Precipitation of solutes (p. 14, 15).")).toContain('<span class="pgref">(p. 14, 15)</span>');
+  });
+
+  it("turns a numbered heading into a stage title with its number picked out", () => {
+    const out = html("### 1. Nidus formation");
+    expect(out).toContain('<h3><span class="stage-num">1</span> Nidus formation</h3>');
+    expect(html("### مراحل تكوين الحصوات")).not.toContain("stage-num");
+  });
+});
+
 describe("professor's emphasis", () => {
   it("shows !!text!! as the red professor highlight", () => {
     expect(html("Remember: !!ATP is made in the mitochondria!!")).toContain('<mark class="prof">ATP is made in the mitochondria</mark>');
