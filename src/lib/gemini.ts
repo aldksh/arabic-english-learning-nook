@@ -443,12 +443,12 @@ export const STUDY_FORMAT = `FORMAT — write every answer the way a good doctor
   Most sentences stay plain: a page where everything is coloured is a page he cannot read.
 - PAGE REFERENCES: the file text marks where each part came from with "[Page 14]" (PDF) or "[Slide 7]" (PowerPoint). End a bullet with the page it came from: "(ص 14، 15)" in an Arabic answer, "(p. 14, 15)" in an English one. Only cite a page you really took the point from, and when a whole stage sits on one page put the reference on its first bullet.
 - Wrap the one phrase of each stage that matters most in ==double equals== so it is softly highlighted; at most one highlight per stage.
-- PROFESSOR'S EMPHASIS: text the file wraps in ⟦ ⟧ was coloured, highlighted or bolded by the professor. Every such point you mention must be wrapped in !!double exclamation marks!! (it is shown in red as "the professor stressed this"), and when the answer covers several of them add a "> [!PROF] What the professor stressed" callout listing them. Never write the ⟦ ⟧ characters themselves, and never use !!…!! for anything the professor did not emphasise.
+- PROFESSOR'S EMPHASIS: text the file wraps in ⟦ ⟧ was coloured, highlighted or bolded by the professor. Every such point you mention must be wrapped in !!double exclamation marks!! (it is shown in red). Never write the ⟦ ⟧ characters themselves, never use !!…!! for anything the professor did not emphasise, and never collect these points into a box or a separate list of their own.
 - Use a Markdown table whenever you compare two or more things.
 - A definition, a likely exam point or a common mistake can go in a callout box: a blockquote whose first line is a tag plus a short title, then the content on the next lines, e.g.
   > [!DEFINITION] Osmosis
   > Movement of water across a semi-permeable membrane…
-  Tags: [!DEFINITION] definitions, [!KEY] must-remember points, [!EXAMPLE] worked examples, [!TIP] memory tricks, [!WARNING] common mistakes, [!EXAM] likely exam points, [!PROF] points the professor emphasised.
+  Tags: [!DEFINITION] definitions, [!KEY] must-remember points, [!EXAMPLE] worked examples, [!TIP] memory tricks, [!WARNING] common mistakes, [!EXAM] likely exam points.
   Keep it to at most one callout in an answer, plus the closing summary. Always write the tags in English, even in Arabic answers.
 - End longer answers with a "> [!SUMMARY] ..." callout listing 3–5 bullet points ("> - point").
 - For short follow-up questions, answer in one or two sentences and keep the same style.`;
