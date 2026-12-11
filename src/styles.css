@@ -596,6 +596,24 @@
   --c: var(--prof);
 }
 
+/* The explanation gets the whole phone width: the doc page panel and the answer card give
+   back most of their side padding, and the type sits a little smaller and tighter. */
+.doc-panel-wide {
+  padding-inline: 0.75rem;
+}
+.answer-card {
+  padding-inline: 0.5rem;
+}
+.answer-card .prose-doctor {
+  font-size: 0.98rem;
+  line-height: 1.7;
+  max-width: none;
+}
+[dir="rtl"] .answer-card .prose-doctor {
+  font-size: 1rem;
+  line-height: 1.78;
+}
+
 /* In-page printing (works inside the installed app, where pop-up windows are not available) */
 #print-root {
   display: none;
