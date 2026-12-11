@@ -266,6 +266,9 @@ export async function ttsBlob(text: string): Promise<Blob> {
 let player: HTMLAudioElement | null = null;
 let stopPlayback: (() => void) | null = null;
 let playbackStopped = false;
+let paused = false;
+/** Resolves the loop that is waiting between two chunks while the voice is paused. */
+let resumeGate: (() => void) | null = null;
 
 /** A 44-byte silent WAV, played on the tap so the phone lets the real audio follow. */
 const SILENCE =
@@ -289,8 +292,51 @@ export function unlockAudio() {
 
 export function stopTts() {
   playbackStopped = true;
+  paused = false;
   stopPlayback?.();
   stopPlayback = null;
+  const gate = resumeGate;
+  resumeGate = null;
+  gate?.();
+}
+
+/**
+ * Holds the voice on the word it reached, without losing the place. The next `resumeTts`
+ * carries on from that word, even when the pause landed between two chunks.
+ */
+export function pauseTts() {
+  if (playbackStopped || paused) return;
+  paused = true;
+  try {
+    player?.pause();
+  } catch {
+    /* nothing is playing yet */
+  }
+}
+
+/** Carries on from where `pauseTts` held the voice. */
+export function resumeTts() {
+  if (!paused) return;
+  paused = false;
+  const gate = resumeGate;
+  resumeGate = null;
+  if (gate) {
+    gate();
+    return;
+  }
+  try {
+    void player?.play().catch(() => undefined);
+  } catch {
+    /* nothing to resume */
+  }
+}
+
+/** Waits out a pause that landed between two chunks; false when playback was stopped. */
+function waitWhilePaused(): Promise<boolean> {
+  if (!paused) return Promise.resolve(!playbackStopped);
+  return new Promise<boolean>((resolve) => {
+    resumeGate = () => resolve(!playbackStopped);
+  });
 }
 
 function play(blob: Blob, onStart?: () => void): Promise<void> {
@@ -305,7 +351,14 @@ function play(blob: Blob, onStart?: () => void): Promise<void> {
       URL.revokeObjectURL(url);
       fn();
     };
-    const cancel = () => finish(resolve);
+    const cancel = () => {
+      try {
+        a.pause();
+      } catch {
+        /* already silent */
+      }
+      finish(resolve);
+    };
     stopPlayback = cancel;
     a.onended = () => finish(resolve);
     a.onerror = () => finish(() => reject(new TtsError("playback")));
@@ -336,6 +389,8 @@ export async function speakTts(text: string, handlers: SpeakHandlers = {}): Prom
     if (!blob) blob = await ttsBlob(chunks[i]!);
     const next = i + 1 < chunks.length ? ttsBlob(chunks[i + 1]!).catch(() => null) : null;
     const position = i;
+    // A pause that landed between two chunks holds the next one back instead of skipping it.
+    if (!(await waitWhilePaused())) return;
     await play(blob, () => {
       handlers.onProgress?.(position + 1, chunks.length);
       if (!started) {
