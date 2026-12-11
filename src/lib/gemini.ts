@@ -425,21 +425,26 @@ export function docContext(name: string, text: string) {
   return `FILE NAME: ${name}${note}\n----- FILE CONTENT START -----\n${clipped}\n----- FILE CONTENT END -----`;
 }
 
-/** How every explanation is laid out; the Markdown view turns the callouts and ==highlights== into coloured boxes. */
-export const STUDY_FORMAT = `FORMAT — make every answer an organised, easy-to-revise study note:
-- Open with a one-line overview of what the answer covers.
-- Split the answer into sections with "## " headings, each starting with a fitting emoji (e.g. "## 🧠 Main idea"). Use "### " for sub-points inside a section.
-- Keep paragraphs short (1–3 sentences). Prefer numbered steps for processes and bullet lists for features, causes, types, etc.
-- **Bold** each key term the first time it appears, and wrap the single most important phrase of each section in ==double equals== so it is highlighted.
+/**
+ * How every explanation is laid out; the Markdown view turns the stages, ((terms)), ==highlights==
+ * and callouts into the styled page. Keep it in step with remarkStudy in study-markdown.ts.
+ */
+export const STUDY_FORMAT = `FORMAT — write every answer the way a good doctor writes his notes: one heading, then numbered stages, then short bullets under each stage.
+- Open with one "## " heading: a short title naming the topic, no emoji. Under it write one line saying what the answer covers.
+- Break the answer into numbered stages. Each stage is its own "### " heading that starts with its number, e.g. "### 1. Nidus formation" or "### 2. Precipitation of solutes". A stage title is 2–6 words, and it stays in English when the file names that stage in English. Use a stage only where the file really has a step, stage, cause, type or group of factors; a plain run of facts can go straight into bullets under the heading.
+- Under each stage write bullets: one fact per bullet, one short Arabic sentence each (about 25 words at most). No long paragraphs.
+- ENGLISH TERMS INSIDE THE ARABIC: every scientific or medical term stays in English inside the Arabic sentence, wrapped in double round brackets, e.g. "النواة الأساسية للحصوة ((Core / Nucleus of stone))". The app shows what is inside the double brackets in blue bold inside its parentheses. Keep the term exactly as the file writes it, never translate it, and never put the double brackets around Arabic words.
+- PAGE REFERENCES: the file text marks where each part came from with "[Page 14]" (PDF) or "[Slide 7]" (PowerPoint). End a bullet with the page it came from: "(ص 14، 15)" in an Arabic answer, "(p. 14, 15)" in an English one. Only cite a page you really took the point from, and when a whole stage sits on one page put the reference on its first bullet.
+- Wrap the one phrase of each stage that matters most in ==double equals== so it is softly highlighted; at most one highlight per stage.
 - PROFESSOR'S EMPHASIS: text the file wraps in ⟦ ⟧ was coloured, highlighted or bolded by the professor. Every such point you mention must be wrapped in !!double exclamation marks!! (it is shown in red as "the professor stressed this"), and when the answer covers several of them add a "> [!PROF] What the professor stressed" callout listing them. Never write the ⟦ ⟧ characters themselves, and never use !!…!! for anything the professor did not emphasise.
 - Use a Markdown table whenever you compare two or more things.
-- Put special points in callout boxes: a blockquote whose first line is a tag plus a short title, then the content on the next lines, e.g.
+- A definition, a likely exam point or a common mistake can go in a callout box: a blockquote whose first line is a tag plus a short title, then the content on the next lines, e.g.
   > [!DEFINITION] Osmosis
   > Movement of water across a semi-permeable membrane…
   Tags: [!DEFINITION] definitions, [!KEY] must-remember points, [!EXAMPLE] worked examples, [!TIP] memory tricks, [!WARNING] common mistakes, [!EXAM] likely exam points, [!PROF] points the professor emphasised.
-  Use at most one or two callouts per section. Always write the tags in English, even in Arabic answers.
+  Keep it to at most one callout in an answer, plus the closing summary. Always write the tags in English, even in Arabic answers.
 - End longer answers with a "> [!SUMMARY] ..." callout listing 3–5 bullet points ("> - point").
-- For short follow-up questions, answer briefly but keep the same style.`;
+- For short follow-up questions, answer in one or two sentences and keep the same style.`;
 
 export const TUTOR_SYSTEM = `You are "The Doctor", a warm, patient and expert university tutor.
 Answer ONLY from the study file provided, and say so when something is not covered by it.
