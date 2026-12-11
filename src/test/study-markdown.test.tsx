@@ -57,6 +57,12 @@ describe("doctor's note layout", () => {
     expect(html("a + b")).not.toContain("def");
   });
 
+  it("lays an English-only bullet out left to right, and leaves Arabic bullets alone", () => {
+    expect(html("- Upper and Lower urinary tract divisions.")).toContain('<li dir="ltr">');
+    expect(html("- ((Nucleus of stone)) هو النواة")).not.toContain('dir="ltr"');
+    expect(html("- النواة الأساسية للحصوة")).not.toContain('dir="ltr"');
+  });
+
   it("turns a numbered heading into a stage title with its number picked out", () => {
     const out = html("### 1. Nidus formation");
     expect(out).toContain('<h3><span class="stage-num">1</span> Nidus formation</h3>');
