@@ -9,12 +9,13 @@ type Props = {
   subtitle?: string;
   image?: string;
   back?: boolean;
+  onBack?: () => void;
   action?: ReactNode;
   children?: ReactNode;
 };
 
 /** Night-sky page header with title on one side and a glossy illustration on the other. */
-export function PageHeader({ title, subtitle, image, back, action, children }: Props) {
+export function PageHeader({ title, subtitle, image, back, onBack, action, children }: Props) {
   const { t } = useI18n();
   return (
     <header className="stars gold-wave relative px-5 pb-4 pt-3">
@@ -23,7 +24,7 @@ export function PageHeader({ title, subtitle, image, back, action, children }: P
           {back && (
             <button
               type="button"
-              onClick={() => window.history.back()}
+              onClick={() => (onBack ? onBack() : window.history.back())}
               className="grid size-10 place-items-center rounded-full bg-glass text-night-foreground"
               aria-label={t("back")}
             >
