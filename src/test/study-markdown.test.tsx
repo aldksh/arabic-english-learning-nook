@@ -47,6 +47,16 @@ describe("doctor's note layout", () => {
     expect(html("Precipitation of solutes (p. 14, 15).")).toContain('<span class="pgref">(p. 14, 15)</span>');
   });
 
+  it("shows a definition or key term in green and a warning in red", () => {
+    expect(html("النواة ++Nucleus of stone++ بتتكون الأول")).toContain('<span class="def">Nucleus of stone</span>');
+    expect(html("خطر %%Rupture of the bladder%% لو الاحتباس كمل")).toContain('<span class="warn">Rupture of the bladder</span>');
+  });
+
+  it("leaves plain plus and percent signs alone", () => {
+    expect(html("النتيجة 50% من الدرجة")).not.toContain("warn");
+    expect(html("a + b")).not.toContain("def");
+  });
+
   it("turns a numbered heading into a stage title with its number picked out", () => {
     const out = html("### 1. Nidus formation");
     expect(out).toContain('<h3><span class="stage-num">1</span> Nidus formation</h3>');
