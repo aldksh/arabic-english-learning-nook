@@ -1,22 +1,26 @@
-import { Headphones, Loader2, Play, Square } from "lucide-react";
+import { Headphones, Loader2, Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { VoiceFailureDialog } from "@/components/doctor/VoiceFailure";
 import { GeminiError } from "@/lib/gemini";
 import { useI18n } from "@/lib/i18n";
 import { cachedLecture, lectureScript } from "@/lib/lecture";
-import { speakTts, stopTts, TtsError, unlockAudio } from "@/lib/tts";
+import { pauseTts, resumeTts, speakTts, stopTts, TtsError, unlockAudio } from "@/lib/tts";
 import type { StudyDoc } from "@/lib/types";
 
 /**
  * One tap: the lecture becomes a spoken walkthrough in Egyptian Arabic, played with the
  * Gemini voice. The script is written once per file and the audio is cached, so a second
  * listen needs no connection.
+ *
+ * The button holds the voice where it is: tapping it again carries on from the same word
+ * instead of starting the lecture over. The square button next to it goes back to the start.
  */
 export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const { t } = useI18n();
   const [making, setMaking] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -41,6 +45,7 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     run.current += 1;
     stopTts();
     setPlaying(false);
+    setPaused(false);
     setMaking(false);
     setProgress(null);
   };
@@ -52,6 +57,7 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     run.current = id;
     setMaking(true);
     setPlaying(false);
+    setPaused(false);
     try {
       const script = await lectureScript(doc);
       if (run.current !== id || !alive.current) return;
@@ -69,18 +75,40 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
       if (run.current === id && alive.current) {
         setMaking(false);
         setPlaying(false);
+        setPaused(false);
         setProgress(null);
       }
     } catch (e) {
       if (run.current !== id || !alive.current) return;
       setMaking(false);
       setPlaying(false);
+      setPaused(false);
       setProgress(null);
       setFailure(e instanceof TtsError || e instanceof GeminiError ? e.kind : "unknown");
     }
   };
 
-  const state = making ? t("listenMaking") : playing ? `${t("listenPlaying")}${progress ? ` · ${progress.at}/${progress.of}` : ""}` : saved ? t("listenReady") : t("listenSub");
+  const pause = () => {
+    pauseTts();
+    setPaused(true);
+  };
+
+  const resume = () => {
+    resumeTts();
+    setPaused(false);
+  };
+
+  const where = progress ? ` · ${progress.at}/${progress.of}` : "";
+  const state = making
+    ? t("listenMaking")
+    : paused
+      ? `${t("listenPaused")}${where}`
+      : playing
+        ? `${t("listenPlaying")}${where}`
+        : saved
+          ? t("listenReady")
+          : t("listenSub");
+  const label = making ? "stopReading" : paused ? "listenResume" : playing ? "listenPause" : "listenPlay";
 
   return (
     <>
@@ -93,15 +121,29 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
             <p className="font-extrabold">{t("listenTitle")}</p>
             <p className="text-xs font-semibold leading-relaxed text-muted-foreground">{state}</p>
           </div>
+          {playing || paused ? (
+            <Button
+              type="button"
+              variant="soft"
+              size="icon"
+              className="shrink-0 rounded-full"
+              onClick={stop}
+              aria-label={t("listenRestart")}
+              title={t("listenRestart")}
+            >
+              <Square />
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant={playing || making ? "soft" : "glow"}
             size="pill"
-            onClick={() => (playing || making ? stop() : void start())}
-            aria-label={t(playing || making ? "stopReading" : "listenPlay")}
+            className="shrink-0"
+            onClick={() => (making ? stop() : paused ? resume() : playing ? pause() : void start())}
+            aria-label={t(label)}
           >
-            {making ? <Loader2 className="animate-spin" /> : playing ? <Square /> : <Play />}
-            {t(playing || making ? "stopReading" : "listenPlay")}
+            {making ? <Loader2 className="animate-spin" /> : paused ? <Play /> : playing ? <Pause /> : <Play />}
+            {t(label)}
           </Button>
         </div>
       </div>
