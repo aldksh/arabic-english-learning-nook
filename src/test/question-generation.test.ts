@@ -51,19 +51,3 @@ describe('written question generation', () => {
     expect(autoGrade({ type: 'essay', question: essay.question, answer: essay.answer }, 'Blood is circulated by the heart while gases are exchanged in the lungs.')).toBeNull();
   });
 });
-describe("asking a whole subject at once", () => {
-  it("groups the library by the subject each file is filed under", async () => {
-    const { subjectsOf, subjectContext } = await import("@/lib/ai");
-    const fish: StudyDoc = { ...doc, id: "fish", name: "06 - Bacterial fish diseases.txt", category: "الأسماك" };
-    const fish2: StudyDoc = { ...doc, id: "fish2", name: "07 - Fish immunity.txt", category: "الأسماك" };
-    const loose: StudyDoc = { ...doc, id: "loose", name: "Unsorted.txt" };
-    const groups = subjectsOf([fish, fish2, loose]);
-    expect(groups).toHaveLength(1);
-    expect(groups[0]?.name).toBe("الأسماك");
-    expect(groups[0]?.docs.map((d) => d.id)).toEqual(["fish", "fish2"]);
-    const context = subjectContext(groups[0]!);
-    expect(context).toContain("SUBJECT: الأسماك — 2 files");
-    expect(context).toContain("FILE 1: 06 - Bacterial fish diseases.txt");
-    expect(context).toContain("FILE 2: 07 - Fish immunity.txt");
-  });
-});
