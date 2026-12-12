@@ -31,7 +31,7 @@ import { ListenLecture } from "@/components/doctor/ListenLecture";
 import { SpeakButton } from "@/components/doctor/SpeakButton";
 import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
-import { liveRun, rememberDoc, rememberScroll, scrollFor } from "@/lib/explain-session";
+import { liveRun, rememberDoc, rememberScroll, rememberVisit, scrollFor } from "@/lib/explain-session";
 import { printSection } from "@/lib/export";
 import { blobToBase64, docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
@@ -82,6 +82,14 @@ function DocPage() {
     );
   }
   return <Session doc={docQ.data} initialQ={q} />;
+}
+
+/** How far down the answer he is, 0–100. */
+function scrollPercent() {
+  if (typeof window === "undefined") return 0;
+  const span = document.documentElement.scrollHeight - window.innerHeight;
+  if (span <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((window.scrollY / span) * 100)));
 }
 
 function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefined }) {
@@ -135,7 +143,8 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
   const pendingScroll = useRef<number | null>(scrollFor(doc.id) || null);
   useEffect(() => {
     rememberDoc(doc.id);
-  }, [doc.id]);
+    rememberVisit({ id: doc.id, name: doc.name, at: Date.now(), pct: scrollPercent() });
+  }, [doc.id, doc.name]);
   useEffect(() => {
     const y = pendingScroll.current;
     if (y == null || !msgs.length) return;
@@ -149,8 +158,12 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
     let timer = 0;
     const onScroll = () => {
       const y = window.scrollY;
+      const pct = scrollPercent();
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => rememberScroll(doc.id, y), 150);
+      timer = window.setTimeout(() => {
+        rememberScroll(doc.id, y);
+        rememberVisit({ id: doc.id, name: doc.name, at: Date.now(), pct });
+      }, 150);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
