@@ -140,7 +140,8 @@ function blockDir(node: MdNode) {
   // English terms written ((…)) are inline; they must not decide the direction of the bullet.
   const hit = FIRST_STRONG.exec(plainText(node).replace(/\(\([^()]*\)\)/g, " "));
   if (!hit || !/[A-Za-z]/.test(hit[0])) return;
-  node.data = { ...node.data, hProperties: { ...(node.data?.hProperties as object | undefined), dir: "ltr" } };
+  const props = (node.data?.["hProperties"] as Record<string, unknown> | undefined) ?? {};
+  node.data = { ...node.data, hProperties: { ...props, dir: "ltr" } };
 }
 
 /** Picks the number out of a stage heading so it can be coloured on its own. */
