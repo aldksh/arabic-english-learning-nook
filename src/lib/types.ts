@@ -134,6 +134,8 @@ export type Mistake = {
   /** Exam that last added this mistake (so re-saving the same exam doesn't count twice). */
   lastExam: string;
   createdAt: number;
+  /** When he last revised this one, so the two-day reminder starts again from there. */
+  reviewedAt?: number;
 };
 
 export type AskSource = { docId: string; docName: string; label: string };
