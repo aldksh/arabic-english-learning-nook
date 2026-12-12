@@ -1,11 +1,12 @@
 /** Client-side text extraction for study files. All heavy libraries load lazily, in the browser only. */
+import { legacyOfficeText } from "./legacy-office";
 import { docxXmlToText, isChromatic, markPdfPage, slideXmlToText, type Box, type PdfItem, type PdfRun } from "./emphasis";
 import { ocr } from "./gemini";
 import type { DocKind } from "./types";
 
 export const MAX_BYTES = 20 * 1024 * 1024;
 export const ACCEPT =
-  ".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,image/*";
+  ".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.xls,.csv,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,image/*";
 
 export class ExtractError extends Error {
   constructor(public kind: "unsupported" | "legacy_office" | "too_large" | "empty" | "read") {
@@ -15,7 +16,9 @@ export class ExtractError extends Error {
 
 export function detectKind(file: File): { kind: DocKind; sub: string } {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (ext === "doc" || ext === "ppt") throw new ExtractError("legacy_office");
+  // Old binary Office files are read by our own reader; they are not rejected any more.
+  if (ext === "doc") return { kind: "word", sub: "doc" };
+  if (ext === "ppt") return { kind: "ppt", sub: "ppt" };
   if (ext === "pdf" || file.type === "application/pdf") return { kind: "pdf", sub: "pdf" };
   if (ext === "docx") return { kind: "word", sub: "docx" };
   if (ext === "pptx") return { kind: "ppt", sub: "pptx" };
@@ -181,7 +184,8 @@ export async function extractFile(file: File, onStep?: (s: ExtractStep) => void)
         onStep?.("ocr");
         text = await ocr(file, "application/pdf");
       }
-    } else if (sub === "docx") text = await docxText(buf);
+    } else if (sub === "doc" || sub === "ppt") text = legacyOfficeText(buf, sub);
+    else if (sub === "docx") text = await docxText(buf);
     else if (sub === "pptx") text = await pptxText(buf);
     else if (kind === "excel") text = await sheetText(buf);
     else if (kind === "text") text = new TextDecoder().decode(buf);
