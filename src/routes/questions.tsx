@@ -2,6 +2,16 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BarChart3, Clock, FileText, Hash, ListChecks, Loader2, Play, Printer, Trash2, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { PrintMenu } from "@/components/doctor/PrintMenu";
@@ -14,7 +24,7 @@ import { repo, uid } from "@/lib/db";
 import { GeminiError } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
 import { useDocs, useRefresh, useSets } from "@/lib/queries";
-import type { Difficulty, QuestionType } from "@/lib/types";
+import type { Difficulty, QuestionSet, QuestionType } from "@/lib/types";
 import target from "@/assets/target.webp";
 
 export const Route = createFileRoute("/questions")({
@@ -46,6 +56,7 @@ function QuestionsPage() {
   const [count, setCount] = useState(10);
   const [diff, setDiff] = useState<Difficulty>("medium");
   const [busy, setBusy] = useState(false);
+  const [toDelete, setToDelete] = useState<QuestionSet | null>(null);
 
   useEffect(() => {
     if (!docId && docs[0]) setDocId(docs[0].id);
@@ -183,22 +194,49 @@ function QuestionsPage() {
                   }
                 >
                   <DropdownMenuItem onClick={() => void navigate({ to: '/exam/$setId', params: { setId: s.id } })}><Clock />{t('startExam')}</DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="text-destructive"
-                    onClick={async () => {
-                      if (!window.confirm(t("deleteSetConfirm"))) return;
-                      await repo.deleteSet(s.id);
-                      await refresh();
-                    }}
-                  >
-                    <Trash2 /> {t("delete")}
-                  </DropdownMenuItem>
                 </PrintMenu>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full text-destructive"
+                  aria-label={t("delete")}
+                  title={t("delete")}
+                  onClick={() => setToDelete(s)}
+                >
+                  <Trash2 />
+                </Button>
                 </div>
               </li>
             ))}
           </ul>
         )}
+        <AlertDialog open={!!toDelete} onOpenChange={(open) => { if (!open) setToDelete(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("deleteSetTitle")}</AlertDialogTitle>
+              <AlertDialogDescription className="break-words [overflow-wrap:anywhere]" dir="auto">
+                {toDelete?.title}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <p className="text-sm font-semibold text-muted-foreground">{t("deleteSetBody")}</p>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={async () => {
+                  const target = toDelete;
+                  if (!target) return;
+                  setToDelete(null);
+                  await repo.deleteSet(target.id);
+                  await refresh();
+                  toast.success(t("deleteSetDone"));
+                }}
+              >
+                {t("delete")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </Panel>
     </main>
   );
