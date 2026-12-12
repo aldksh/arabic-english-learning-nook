@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bookmark, ExternalLink, ImagePlus, Mic, Pencil, Plus, Square, X, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
+import { Bookmark, ExternalLink, FileText, ImagePlus, Mic, Pencil, Plus, Square, X, Layers, Loader2, MoreVertical, Printer, RotateCcw, Send, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import {
@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Chip } from "@/components/doctor/FieldCard";
@@ -31,6 +32,7 @@ import { ListenLecture } from "@/components/doctor/ListenLecture";
 import { SpeakButton } from "@/components/doctor/SpeakButton";
 import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGeneration";
 import { repo, uid } from "@/lib/db";
+import { getSummary, makeSummary, type LectureSummary } from "@/lib/summary";
 import { liveRun, rememberDoc, rememberScroll, rememberVisit, scrollFor } from "@/lib/explain-session";
 import { printSection } from "@/lib/export";
 import { blobToBase64, docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
@@ -107,6 +109,8 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
   const pending = live?.docId === doc.id;
   const [error, setError] = useState<{ kind: string; prompt: string; media?: ChatMessage["media"] | null } | null>(null);
   const [tab, setTab] = useState("chat");
+  const [sheet, setSheet] = useState<LectureSummary | null>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
@@ -180,6 +184,19 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
     if (finishedRuns) void refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishedRuns]);
+
+  /** The one-page sheet: from the phone when it was made before, otherwise written now and saved. */
+  const openSheet = async () => {
+    if (sheetBusy) return;
+    setSheetBusy(true);
+    try {
+      setSheet((await getSummary(doc.id)) ?? (await makeSummary(doc)));
+    } catch (e) {
+      toast.error(errorText(t, e instanceof GeminiError ? e.kind : "unknown"));
+    } finally {
+      setSheetBusy(false);
+    }
+  };
 
   const ask = async (prompt: string, attached: ChatMessage["media"] | null = null) => {
     const text = prompt.trim() || (attached ? t(attached.kind === "image" ? "imageDefaultPrompt" : "voiceDefaultPrompt") : "");
@@ -268,6 +285,14 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
 
   return (
     <main>
+      <Dialog open={!!sheet} onOpenChange={(open) => { if (!open) setSheet(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("onePage")}</DialogTitle>
+          </DialogHeader>
+          {sheet && <Markdown>{sheet.text}</Markdown>}
+        </DialogContent>
+      </Dialog>
       <PageHeader
         title={doc.name}
         subtitle={`${formatSize(doc.size)} · ${doc.text.length.toLocaleString()} ${t("chars")}`}
@@ -383,6 +408,9 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
             <div ref={bottom} />
         <div className="no-print mt-4">
           <ListenLecture doc={doc} />
+          <Button type="button" variant="soft" size="pill" className="mb-2 w-full gap-2" disabled={sheetBusy} onClick={() => void openSheet()}>
+            {sheetBusy ? <Loader2 className="animate-spin" /> : <FileText className="size-4" />} {t(sheetBusy ? "ttsPreparing" : "onePage")}
+          </Button>
           <Button
             type="button"
             variant="glow"
