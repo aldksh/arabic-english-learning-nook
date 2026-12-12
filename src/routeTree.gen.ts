@@ -19,6 +19,7 @@ import { Route as QuestionsRouteImport } from './routes/questions'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SimilarRouteImport } from './routes/similar'
 import { Route as DocDocIdRouteImport } from './routes/doc.$docId'
+import { Route as ExamIndexRouteImport } from './routes/exam.index'
 import { Route as ExamSetIdRouteImport } from './routes/exam.$setId'
 import { Route as FlashcardsIndexRouteImport } from './routes/flashcards.index'
 import { Route as FlashcardsDeckIdRouteImport } from './routes/flashcards.$deckId'
@@ -75,6 +76,11 @@ const DocDocIdRoute = DocDocIdRouteImport.update({
   path: '/doc/$docId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExamIndexRoute = ExamIndexRouteImport.update({
+  id: '/exam/',
+  path: '/exam/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExamSetIdRoute = ExamSetIdRouteImport.update({
   id: '/exam/$setId',
   path: '/exam/$setId',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
   '/results/$examId': typeof ResultsExamIdRoute
+  '/exam/': typeof ExamIndexRoute
   '/flashcards/': typeof FlashcardsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
   '/results/$examId': typeof ResultsExamIdRoute
+  '/exam': typeof ExamIndexRoute
   '/flashcards': typeof FlashcardsIndexRoute
 }
 export interface FileRoutesById {
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/quiz/$quizId': typeof QuizQuizIdRoute
   '/results/$examId': typeof ResultsExamIdRoute
+  '/exam/': typeof ExamIndexRoute
   '/flashcards/': typeof FlashcardsIndexRoute
 }
 export interface FileRouteTypes {
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/flashcards/$deckId'
     | '/quiz/$quizId'
     | '/results/$examId'
+    | '/exam/'
     | '/flashcards/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/flashcards/$deckId'
     | '/quiz/$quizId'
     | '/results/$examId'
+    | '/exam'
     | '/flashcards'
   id:
     | '__root__'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/flashcards/$deckId'
     | '/quiz/$quizId'
     | '/results/$examId'
+    | '/exam/'
     | '/flashcards/'
   fileRoutesById: FileRoutesById
 }
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   ExamSetIdRoute: typeof ExamSetIdRoute
   QuizQuizIdRoute: typeof QuizQuizIdRoute
   ResultsExamIdRoute: typeof ResultsExamIdRoute
+  ExamIndexRoute: typeof ExamIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocDocIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/exam/': {
+      id: '/exam/'
+      path: '/exam'
+      fullPath: '/exam/'
+      preLoaderRoute: typeof ExamIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/exam/$setId': {
       id: '/exam/$setId'
       path: '/exam/$setId'
@@ -359,6 +379,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExamSetIdRoute: ExamSetIdRoute,
   QuizQuizIdRoute: QuizQuizIdRoute,
   ResultsExamIdRoute: ResultsExamIdRoute,
+  ExamIndexRoute: ExamIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
