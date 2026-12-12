@@ -64,3 +64,30 @@ describe('file source rules', () => {
     expect(selectChunks(chunks, 'oxygen', 30).map(c => c.label)).toEqual(['Page 2']);
   });
 });
+describe("the two-day review reminder", () => {
+  const base = { question: { type: "tf" as const, question: "q", answer: "True" }, given: "False", setId: "s", setTitle: "t", times: 1, lastExam: "e" };
+  const day = 24 * 60 * 60 * 1000;
+
+  it("waits two days after the mistake, then asks for a review", async () => {
+    const { isDue, dueAt } = await import("@/lib/review");
+    const made = 1_000_000;
+    const m = { ...base, id: "m", createdAt: made };
+    expect(dueAt(m)).toBe(made + 2 * day);
+    expect(isDue(m, made + day)).toBe(false);
+    expect(isDue(m, made + 2 * day)).toBe(true);
+  });
+
+  it("starts the two days again once he has revised it", async () => {
+    const { isDue, dueMistakes } = await import("@/lib/review");
+    const made = 1_000_000;
+    const reviewed = made + 3 * day;
+    const list = [
+      { ...base, id: "old", createdAt: made },
+      { ...base, id: "done", createdAt: made, reviewedAt: reviewed },
+    ];
+    const due = dueMistakes(list, reviewed + day);
+    expect(due.map((m) => m.id)).toEqual(["old"]);
+    expect(isDue(list[1]!, reviewed + day)).toBe(false);
+    expect(isDue(list[1]!, reviewed + 2 * day)).toBe(true);
+  });
+});
