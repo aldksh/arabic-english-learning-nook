@@ -48,6 +48,31 @@ export function rememberScroll(docId: string, y: number) {
   }
 }
 
+export type Visit = { id: string; name: string; at: number; pct: number };
+
+const VISITS = "doctor.visits";
+
+/** The lectures he has opened, newest first, so the explain page can offer to carry on. */
+export function recentDocs(limit = 4): Visit[] {
+  try {
+    const raw = storage()?.getItem(VISITS);
+    const list = raw ? (JSON.parse(raw) as Visit[]) : [];
+    return Array.isArray(list) ? list.filter((v) => v && typeof v.id === "string").slice(0, limit) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Records that he is reading this lecture, and how far down the answer he is. */
+export function rememberVisit(visit: Visit) {
+  try {
+    const rest = recentDocs(20).filter((v) => v.id !== visit.id);
+    storage()?.setItem(VISITS, JSON.stringify([visit, ...rest].slice(0, 8)));
+  } catch {
+    /* private mode */
+  }
+}
+
 export type LiveRun = { docId: string; text: string };
 
 let run: LiveRun | null = null;
