@@ -40,7 +40,8 @@ export function useUpload() {
         return doc;
       } catch (e) {
         const kind = e instanceof ExtractError || e instanceof GeminiError ? e.kind : "storage";
-        toast.error(quiet ? `${file.name}: ${errorText(t, kind)}` : errorText(t, kind));
+        // Always name the file: with a folder of lectures, "which one failed" is the whole message.
+        toast.error(`${file.name}: ${errorText(t, kind)}`);
         return null;
       } finally {
         setStep(null);
