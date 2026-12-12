@@ -58,3 +58,22 @@ describe("Library rename", () => {
     expect(await repo.getDoc("lecture")).toEqual(lecture);
   });
 });
+describe("Deleting a saved set", () => {
+  it("takes its questions, mistakes, exam results and draft with it, and leaves other sets alone", async () => {
+    const q = { type: "tf" as const, question: "The heart pumps blood", answer: "True" };
+    await repo.putSet({ id: "doomed", docId: "lecture", title: "Anatomy", source: "generate", questions: [q], createdAt: 1 });
+    await repo.putSet({ id: "kept", docId: "lecture", title: "Physiology", source: "generate", questions: [q], createdAt: 1 });
+    await repo.putMistake({ id: "m-doomed", question: q, given: "False", setId: "doomed", setTitle: "Anatomy", times: 1, lastExam: "e-doomed", createdAt: 1 });
+    await repo.putMistake({ id: "m-kept", question: q, given: "False", setId: "kept", setTitle: "Physiology", times: 1, lastExam: "e-kept", createdAt: 1 });
+    await repo.putExam({ id: "e-doomed", setId: "doomed", title: "Anatomy", minutes: 10, usedSec: 60, questions: [q], answers: ["False"], marks: [false], analyzed: true, score: 0, createdAt: 1 });
+    await repo.putDraft({ id: "doomed", setId: "doomed", title: "Anatomy", questions: [q], minutes: 10, startedAt: 1, deadline: 2, answers: [], index: 0 });
+
+    await repo.deleteSet("doomed");
+
+    expect(await repo.getSet("doomed")).toBeUndefined();
+    expect((await repo.listMistakes()).map((m) => m.id)).toEqual(["m-kept"]);
+    expect(await repo.listExams()).toHaveLength(0);
+    expect(await repo.getDraft("doomed")).toBeUndefined();
+    expect(await repo.getSet("kept")).toBeTruthy();
+  });
+});
