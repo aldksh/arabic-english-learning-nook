@@ -668,6 +668,31 @@
     print-color-adjust: exact;
   }
 }
+/* The summary dialog is a dark navy panel in both themes, so the sheet brings its own palette:
+   it reads the same whether the app is light or dark. Without this, light mode paints dark ink on
+   the dark panel, and the gold highlights come out as muddy blocks. */
+.sheet-dialog {
+  --foreground: oklch(0.96 0.015 285);
+  --card: oklch(0.3 0.09 277);
+  --card-foreground: oklch(0.96 0.015 285);
+  --muted-foreground: oklch(0.8 0.04 285);
+  --gold: oklch(0.86 0.14 88);
+  --tile-blue: oklch(0.78 0.13 245);
+  --tile-green: oklch(0.82 0.15 158);
+  --destructive: oklch(0.7 0.19 25);
+  --prof: oklch(0.72 0.19 25);
+}
+.sheet-dialog .prose-doctor mark {
+  background: oklch(0.82 0.14 88 / 0.18);
+  color: oklch(0.95 0.07 92);
+}
+.sheet-dialog .prose-doctor mark.prof {
+  background: oklch(0.62 0.18 25 / 0.26);
+  color: oklch(0.9 0.11 25);
+}
+.sheet-dialog .prose-doctor .pgref {
+  color: oklch(0.82 0.03 285 / 0.7);
+}
 .doc-panel {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 9rem);
 }
