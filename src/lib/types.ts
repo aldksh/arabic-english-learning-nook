@@ -149,3 +149,17 @@ export type AskMessage = {
   sources?: AskSource[];
   createdAt: number;
 };
+
+/** A lecture recorded in the hall: the audio lives in parts so a long session survives a reload. */
+export type Recording = {
+  id: string;
+  title: string;
+  createdAt: number;
+  durationSec: number;
+  mime: string;
+  segments: Blob[];
+  transcript?: string;
+  notes?: string;
+  status: "new" | "working" | "done" | "failed";
+  error?: string;
+};
