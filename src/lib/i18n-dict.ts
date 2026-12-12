@@ -220,6 +220,9 @@ export const en = {
   notTaken: "Not taken yet",
   startQuiz: "Start",
   deleteSetConfirm: "Delete this question set?",
+  deleteSetTitle: "Delete this saved set?",
+  deleteSetBody: "Its questions, your attempts and the mistakes it saved will go with it. This cannot be undone.",
+  deleteSetDone: "Set deleted",
 
   questionOf: "Question",
   of: "of",
@@ -764,6 +767,9 @@ export const ar: Partial<Record<DictKey, string>> = {
   notTaken: "لم يُحل بعد",
   startQuiz: "ابدأ",
   deleteSetConfirm: "هل تريد حذف مجموعة الأسئلة هذه؟",
+  deleteSetTitle: "تحذف مجموعة الأسئلة دي؟",
+  deleteSetBody: "هتتمسح معاها كل أسئلتها ومحاولاتك والأخطاء اللي اتسجلت منها، ومش هينفع ترجعها تاني.",
+  deleteSetDone: "اتمسحت المجموعة",
 
   questionOf: "السؤال",
   of: "من",
