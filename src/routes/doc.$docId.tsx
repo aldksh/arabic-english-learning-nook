@@ -34,7 +34,7 @@ import { useFlashcardGeneration } from "@/components/doctor/useFlashcardGenerati
 import { repo, uid } from "@/lib/db";
 import { getSummary, makeSummary, type LectureSummary } from "@/lib/summary";
 import { liveRun, rememberDoc, rememberScroll, rememberVisit, scrollFor } from "@/lib/explain-session";
-import { printSection } from "@/lib/export";
+import { printSection, printSheet } from "@/lib/export";
 import { blobToBase64, docContext, GeminiError, stream, TUTOR_SYSTEM, type Content } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
 import { EXAM_EVE, QUICK_ACTIONS } from "@/lib/quick-actions";
@@ -273,6 +273,11 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
+  const printSheetNow = () => {
+    const body = document.getElementById("sheet-body")?.innerHTML ?? "";
+    if (body) printSheet(doc.name, body, dir);
+  };
+
   const print = () => {
     const html =
       tab === "notes"
@@ -287,10 +292,17 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
     <main>
       <Dialog open={!!sheet} onOpenChange={(open) => { if (!open) setSheet(null); }}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
+          <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0">
             <DialogTitle>{t("onePage")}</DialogTitle>
+            <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={printSheetNow}>
+              <Printer className="size-4" /> {t("print")} A4
+            </Button>
           </DialogHeader>
-          {sheet && <Markdown>{sheet.text}</Markdown>}
+          {sheet && (
+            <div id="sheet-body">
+              <Markdown>{sheet.text}</Markdown>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
       <PageHeader
