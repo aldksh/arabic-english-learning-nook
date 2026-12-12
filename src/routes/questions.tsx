@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BarChart3, Clock, FileText, Hash, ListChecks, Loader2, Play, Printer, Trash2, Zap } from "lucide-react";
+import { BarChart3, Clock, FileText, Hash, Layers, ListChecks, Loader2, Play, Printer, Trash2, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -17,9 +17,10 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { PrintMenu } from "@/components/doctor/PrintMenu";
 import { DocSelect } from "@/components/doctor/DocSelect";
 import { Chip, FieldCard } from "@/components/doctor/FieldCard";
+import { FileIcon } from "@/components/doctor/FileIcon";
 import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
-import { generateQuestions } from "@/lib/ai";
+import { generateQuestions, subjectsOf } from "@/lib/ai";
 import { repo, uid } from "@/lib/db";
 import { GeminiError } from "@/lib/gemini";
 import { errorText, useI18n } from "@/lib/i18n";
@@ -57,16 +58,22 @@ function QuestionsPage() {
   const [diff, setDiff] = useState<Difficulty>("medium");
   const [busy, setBusy] = useState(false);
   const [toDelete, setToDelete] = useState<QuestionSet | null>(null);
+  // "" = one file; a subject name = every file filed under it.
+  const [subject, setSubject] = useState("");
 
   useEffect(() => {
     if (!docId && docs[0]) setDocId(docs[0].id);
   }, [docs, docId]);
 
+  const subjects = subjectsOf(docs);
+  const subjectDocs = subjects.find((s) => s.name === subject)?.docs ?? [];
+
   const toggleType = (ty: QuestionType) =>
     setTypes((cur) => (cur.includes(ty) ? cur.filter((x) => x !== ty) : [...cur, ty]));
 
   const run = async () => {
-    const doc = docs.find((d) => d.id === docId);
+    const chosen = subject ? subjectDocs : [];
+    const doc = chosen[0] ?? docs.find((d) => d.id === docId);
     if (!doc) {
       toast.error(t("noDocsForQuiz"));
       return;
@@ -77,11 +84,11 @@ function QuestionsPage() {
     }
     setBusy(true);
     try {
-      const questions = await generateQuestions(doc, types, count, diff);
+      const questions = await generateQuestions(chosen.length ? chosen : doc, types, count, diff);
       const id = uid();
       await repo.putSet({
         id,
-        title: doc.name.replace(/\.[^.]+$/, ""),
+        title: chosen.length ? subject : doc.name.replace(/\.[^.]+$/, ""),
         docId: doc.id,
         source: "generate",
         questions,
@@ -104,8 +111,43 @@ function QuestionsPage() {
       <Panel>
         <KeyNotice />
         <div className="grid gap-3">
-          <FieldCard icon={FileText} title={t("chooseYourFile")}>
-            {docs.length ? (
+          {subjects.length > 0 && (
+            <FieldCard icon={Layers} title={t("chooseSubject")} tone="blue">
+              <div className="flex flex-wrap gap-2">
+                <Chip active={!subject} onClick={() => setSubject("")} className="h-auto min-h-10 whitespace-normal px-3 py-2 text-sm">
+                  {t("oneFile")}
+                </Chip>
+                {subjects.map((sub) => (
+                  <Chip
+                    key={sub.name}
+                    active={subject === sub.name}
+                    onClick={() => setSubject(sub.name)}
+                    className="h-auto min-h-10 whitespace-normal px-3 py-2 text-sm"
+                  >
+                    {sub.name} · {sub.docs.length}
+                  </Chip>
+                ))}
+              </div>
+              <p className="mt-2 text-xs font-semibold text-muted-foreground">
+                {subject ? `${t("wholeSubjectHint")}` : t("subjectHint")}{" "}
+                <Link to="/library" className="font-extrabold text-primary underline">
+                  {t("editGrouping")}
+                </Link>
+              </p>
+            </FieldCard>
+          )}
+
+          <FieldCard icon={FileText} title={subject ? t("filesInSubject") : t("chooseYourFile")}>
+            {subject ? (
+              <ul className="grid gap-1.5">
+                {subjectDocs.map((d) => (
+                  <li key={d.id} className="flex items-center gap-2 rounded-xl bg-secondary/60 px-2 py-1.5 text-sm font-semibold" dir="auto">
+                    <FileIcon kind={d.kind} size="sm" />
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere]">{d.name}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : docs.length ? (
               <DocSelect docs={docs} value={docId} onChange={setDocId} placeholder={t("chooseYourFile")} />
             ) : (
               <div className="text-sm font-semibold text-muted-foreground">
