@@ -16,7 +16,6 @@ import { Route as LibraryRouteImport } from './routes/library'
 import { Route as MistakesRouteImport } from './routes/mistakes'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as QuestionsRouteImport } from './routes/questions'
-import { Route as RecordRouteImport } from './routes/record'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SimilarRouteImport } from './routes/similar'
 import { Route as DocDocIdRouteImport } from './routes/doc.$docId'
@@ -60,11 +59,6 @@ const PlanRoute = PlanRouteImport.update({
 const QuestionsRoute = QuestionsRouteImport.update({
   id: '/questions',
   path: '/questions',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RecordRoute = RecordRouteImport.update({
-  id: '/record',
-  path: '/record',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -121,7 +115,6 @@ export interface FileRoutesByFullPath {
   '/mistakes': typeof MistakesRoute
   '/plan': typeof PlanRoute
   '/questions': typeof QuestionsRoute
-  '/record': typeof RecordRoute
   '/settings': typeof SettingsRoute
   '/similar': typeof SimilarRoute
   '/doc/$docId': typeof DocDocIdRoute
@@ -139,7 +132,6 @@ export interface FileRoutesByTo {
   '/mistakes': typeof MistakesRoute
   '/plan': typeof PlanRoute
   '/questions': typeof QuestionsRoute
-  '/record': typeof RecordRoute
   '/settings': typeof SettingsRoute
   '/similar': typeof SimilarRoute
   '/doc/$docId': typeof DocDocIdRoute
@@ -159,7 +151,6 @@ export interface FileRoutesById {
   '/mistakes': typeof MistakesRoute
   '/plan': typeof PlanRoute
   '/questions': typeof QuestionsRoute
-  '/record': typeof RecordRoute
   '/settings': typeof SettingsRoute
   '/similar': typeof SimilarRoute
   '/doc/$docId': typeof DocDocIdRoute
@@ -180,7 +171,6 @@ export interface FileRouteTypes {
     | '/mistakes'
     | '/plan'
     | '/questions'
-    | '/record'
     | '/settings'
     | '/similar'
     | '/doc/$docId'
@@ -198,7 +188,6 @@ export interface FileRouteTypes {
     | '/mistakes'
     | '/plan'
     | '/questions'
-    | '/record'
     | '/settings'
     | '/similar'
     | '/doc/$docId'
@@ -217,7 +206,6 @@ export interface FileRouteTypes {
     | '/mistakes'
     | '/plan'
     | '/questions'
-    | '/record'
     | '/settings'
     | '/similar'
     | '/doc/$docId'
@@ -237,7 +225,6 @@ export interface RootRouteChildren {
   MistakesRoute: typeof MistakesRoute
   PlanRoute: typeof PlanRoute
   QuestionsRoute: typeof QuestionsRoute
-  RecordRoute: typeof RecordRoute
   SettingsRoute: typeof SettingsRoute
   SimilarRoute: typeof SimilarRoute
   DocDocIdRoute: typeof DocDocIdRoute
@@ -296,13 +283,6 @@ declare module '@tanstack/react-router' {
       path: '/questions'
       fullPath: '/questions'
       preLoaderRoute: typeof QuestionsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/record': {
-      id: '/record'
-      path: '/record'
-      fullPath: '/record'
-      preLoaderRoute: typeof RecordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -393,7 +373,6 @@ const rootRouteChildren: RootRouteChildren = {
   MistakesRoute: MistakesRoute,
   PlanRoute: PlanRoute,
   QuestionsRoute: QuestionsRoute,
-  RecordRoute: RecordRoute,
   SettingsRoute: SettingsRoute,
   SimilarRoute: SimilarRoute,
   DocDocIdRoute: DocDocIdRoute,
