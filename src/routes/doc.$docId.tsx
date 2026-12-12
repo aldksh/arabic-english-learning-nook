@@ -291,7 +291,7 @@ function Session({ doc, initialQ }: { doc: StudyDoc; initialQ: string | undefine
   return (
     <main>
       <Dialog open={!!sheet} onOpenChange={(open) => { if (!open) setSheet(null); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
+        <DialogContent className="sheet-dialog max-h-[85vh] overflow-y-auto">
           <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0">
             <DialogTitle>{t("onePage")}</DialogTitle>
             <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={printSheetNow}>
