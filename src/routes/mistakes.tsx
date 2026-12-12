@@ -10,6 +10,7 @@ import { repo } from '@/lib/db';
 import { autoGrade } from '@/lib/grading';
 import { useI18n } from '@/lib/i18n';
 import { useMistakes, useRefresh } from '@/lib/queries';
+import { dueMistakes } from '@/lib/review';
 import type { Mistake } from '@/lib/types';
 import target from '@/assets/target.webp';
 
@@ -25,8 +26,18 @@ function MistakesPage() {
   const mistakes = useMistakes().data ?? [];
   const refresh = useRefresh();
   const [retry, setRetry] = useState<Mistake[] | null>(null);
+  const due = dueMistakes(mistakes);
   return <main><PageHeader title={t('mistakesTitle')} image={target} back /><Panel>
     {retry ? <Retry key={retry.map(m => m.id).join('|')} items={retry} onDone={() => setRetry(null)} /> : <>
+      {due.length > 0 && <div className="mb-4 rounded-2xl border-s-4 border-gold-deep bg-card p-3 shadow-card">
+        <p className="text-sm font-extrabold">{t('reviewTitle')}</p>
+        <p className="mt-1 text-xs font-semibold text-muted-foreground">{t('reviewDueCount').replace('{n}', String(due.length))}</p>
+        <ul className="mt-2 grid gap-2">{due.slice(0, 3).map(m => <li key={m.id} className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 break-words text-sm font-bold [overflow-wrap:anywhere]" dir="auto">{m.question.question}</span>
+          <Button size="sm" variant="soft" onClick={async () => { await repo.putMistake({ ...m, reviewedAt: Date.now() }); await refresh(); toast.success(t('reviewDoneToast')); }}>{t('reviewDone')}</Button>
+        </li>)}</ul>
+        <Button variant="glow" className="mt-3 w-full" onClick={() => setRetry(due)}>{t('reviewStart')}</Button>
+      </div>}
       {mistakes.length > 0 && <Button variant="hero" size="xl" className="mb-4 w-full whitespace-normal" onClick={() => setRetry(mistakes)}><RotateCcw />{t('retryMistakes')}</Button>}
       {!mistakes.length && <p className="py-8 text-center font-bold text-muted-foreground">{t('noMistakes')}</p>}
       <ul className="grid gap-3">{mistakes.map(m => <li key={m.id} className="rounded-2xl border-s-4 border-destructive bg-card p-4 shadow-card">
