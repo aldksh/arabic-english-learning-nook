@@ -200,8 +200,17 @@ export const repo = {
   async putSet(s: QuestionSet) {
     await (await db()).put("sets", s);
   },
+  /** Deletes a set and everything that points at it: its mistakes, exam results and drafts. */
   async deleteSet(id: string) {
-    await (await db()).delete("sets", id);
+    const d = await db();
+    const tx = d.transaction(["sets", "mistakes", "exams", "drafts"], "readwrite");
+    await tx.objectStore("sets").delete(id);
+    for (const store of ["mistakes", "exams", "drafts"] as const) {
+      for (const row of await tx.objectStore(store).getAll()) {
+        if (row.setId === id) await tx.objectStore(store).delete(row.id);
+      }
+    }
+    await tx.done;
   },
   async getSimilar() {
     return (await db()).get("similar", "latest");
