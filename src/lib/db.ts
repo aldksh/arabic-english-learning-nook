@@ -29,13 +29,14 @@ interface DoctorDB extends DBSchema {
   tts: { key: string; value: { id: string; blob: Blob; at: number; bytes: number } };
   lecture: { key: string; value: { id: string; sig: string; script: string; at: number } };
   masks: { key: string; value: { id: string; docId: string; slide: number; boxes: unknown[]; at: number } };
+  summary: { key: string; value: { id: string; docId: string; text: string; at: number } };
 }
 
 let dbPromise: Promise<IDBPDatabase<DoctorDB>> | null = null;
 
 export function db() {
   if (!dbPromise) {
-    dbPromise = openDB<DoctorDB>("the-doctor", 6, {
+    dbPromise = openDB<DoctorDB>("the-doctor", 7, {
       upgrade(d, oldVersion) {
         if (oldVersion < 1) {
         const docs = d.createObjectStore("docs", { keyPath: "id" });
@@ -59,6 +60,7 @@ export function db() {
         if (oldVersion < 5) d.createObjectStore("lecture", { keyPath: "id" });
         // Parts of a slide he covered to test himself on.
         if (oldVersion < 6) d.createObjectStore("masks", { keyPath: "id" });
+        if (oldVersion < 7) d.createObjectStore("summary", { keyPath: "id" });
       },
     });
   }
