@@ -2,32 +2,6 @@ import { docContext, EMPHASIS_NOTE, generate, generateJson, GeminiError, STUDY_F
 import { stripMarks } from "./emphasis";
 import type { Difficulty, Question, QuestionType, StudyDoc } from "./types";
 
-// ---------- Subjects ----------
-/** Character budget for one subject's files, about what a single lecture may use. */
-export const SUBJECT_CHARS = 500_000;
-
-export type Subject = { name: string; docs: StudyDoc[] };
-
-/** Groups the library by the subject each file is filed under, in the library's own order. */
-export function subjectsOf(docs: StudyDoc[]): Subject[] {
-  const map = new Map<string, StudyDoc[]>();
-  for (const d of docs) {
-    const name = d.category?.trim();
-    if (!name) continue;
-    map.set(name, [...(map.get(name) ?? []), d]);
-  }
-  return [...map.entries()]
-    .map(([name, list]) => ({ name, docs: [...list].sort((a, b) => a.name.localeCompare(b.name)) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/** The text sent to the model for a whole subject, with each file marked so answers can be traced. */
-export function subjectContext(subject: Subject, budget = SUBJECT_CHARS) {
-  const per = Math.floor(budget / Math.max(1, subject.docs.length));
-  const parts = subject.docs.map((d, i) => `----- FILE ${i + 1}: ${d.name} -----\n${d.text.slice(0, per)}`);
-  return `SUBJECT: ${subject.name} — ${subject.docs.length} ${subject.docs.length === 1 ? "file" : "files"}\n${parts.join("\n\n")}`;
-}
-
 const QUESTION_SCHEMA = {
   type: "ARRAY",
   items: {
@@ -85,9 +59,7 @@ export function cleanQuestions(raw: unknown): Question[] {
   return out;
 }
 
-/** One lecture, or every file of a subject at once. */
-export async function generateQuestions(doc: StudyDoc | StudyDoc[], types: QuestionType[], count: number, difficulty: Difficulty) {
-  const material = Array.isArray(doc) ? subjectContext({ name: doc[0]?.category?.trim() || "", docs: doc }) : docContext(doc.name, doc.text);
+export async function generateQuestions(doc: StudyDoc, types: QuestionType[], count: number, difficulty: Difficulty) {
   const selected = [...new Set(types)];
   if (!selected.length || !Number.isInteger(count) || count < selected.length) throw new GeminiError("bad_request");
   const quotas = selected.map((type, i) => ({ type, count: Math.floor(count / selected.length) + (i < count % selected.length ? 1 : 0) }));
@@ -107,9 +79,9 @@ export async function generateQuestions(doc: StudyDoc | StudyDoc[], types: Quest
         role: "user",
         parts: [
           {
-            text: `${material}
+            text: `${docContext(doc.name, doc.text)}
 
-Write exactly ${needed.reduce((sum, item) => sum + item.count, 0)} ${difficulty} questions covering ${Array.isArray(doc) ? "all of these files" : "the whole file"} evenly.
+Write exactly ${needed.reduce((sum, item) => sum + item.count, 0)} ${difficulty} questions covering the whole file evenly.
 Required counts by type (do not omit or substitute any type): ${needed.map(item => `${item.type}: ${item.count}`).join(", ")}.
 Allowed types: ${needed.map(item => item.type).join(", ")} ONLY.
 ${questions.length ? `Do not repeat these already generated questions:\n${questions.map(q => q.question).join("\n")}` : ""}
