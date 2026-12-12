@@ -11,8 +11,12 @@ describe("file rules", () => {
     const big = new File([new Uint8Array(MAX_BYTES + 1)], "big.txt", { type: "text/plain" });
     await expect(extractFile(big)).rejects.toMatchObject({ kind: "too_large" });
   });
-  it("rejects old .doc files", () => {
-    expect(() => detectKind(new File(["x"], "old.doc"))).toThrow(ExtractError);
+  it("accepts the old binary Office formats", () => {
+    expect(detectKind(new File(["x"], "old.doc"))).toEqual({ kind: "word", sub: "doc" });
+    expect(detectKind(new File(["x"], "old.ppt"))).toEqual({ kind: "ppt", sub: "ppt" });
+  });
+  it("still refuses a type nothing can read", () => {
+    expect(() => detectKind(new File(["x"], "notes.xyz"))).toThrow(ExtractError);
   });
 });
 
