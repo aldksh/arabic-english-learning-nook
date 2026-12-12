@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, CloudUpload, Loader2, Search, Send, Sparkles } from "lucide-react";
+import { ChevronDown, CloudUpload, Loader2, Play, Search, Send, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StudyDoc } from "@/lib/types";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import { ACCEPT } from "@/lib/extract";
 import { useI18n } from "@/lib/i18n";
 import type { DictKey } from "@/lib/i18n-dict";
 import { useDocs } from "@/lib/queries";
+import { recentDocs } from "@/lib/explain-session";
 import explainArt from "@/assets/explain.webp";
 
 export const Route = createFileRoute("/explain")({
@@ -48,6 +49,9 @@ function ExplainPage() {
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const { uploadMany, busy, stepLabel } = useUpload();
+  // Read after mount: the server has no session storage, so rendering it there would mismatch.
+  const [recent, setRecent] = useState<ReturnType<typeof recentDocs>>([]);
+  useEffect(() => setRecent(recentDocs()), []);
 
   useEffect(() => {
     if (!docId && docs[0]) setDocId(docs[0].id);
@@ -78,6 +82,32 @@ function ExplainPage() {
       </div>
       <Panel>
         <KeyNotice />
+        {recent.length > 0 && (
+          <div className="mb-4">
+            <p className="mb-2 text-sm font-extrabold">{t("resumeTitle")}</p>
+            <div className="grid gap-2">
+              {recent.map((v) => (
+                <Link
+                  key={v.id}
+                  to="/doc/$docId"
+                  params={{ docId: v.id }}
+                  search={{ q: undefined }}
+                  className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-card p-2.5 shadow-card"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-gold text-gold-foreground">
+                    <Play className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm font-bold [overflow-wrap:anywhere]" dir="auto">{v.name}</span>
+                    <span className="text-[0.7rem] font-semibold text-muted-foreground">
+                      {t("resumeAt").replace("{n}", String(v.pct))}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <Tabs defaultValue="explain" dir={dir}>
           <TabsList className="mb-5 grid h-12 w-full grid-cols-2 bg-secondary">
             <TabsTrigger value="explain" className="h-full whitespace-normal font-bold">{t('modeExplain')}</TabsTrigger>
