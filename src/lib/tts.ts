@@ -263,6 +263,75 @@ export async function ttsBlob(text: string): Promise<Blob> {
 
 /* ------------------------------------------------------------------ playback */
 
+export type TtsStatus = "idle" | "loading" | "playing" | "paused";
+export type TtsState = { id: string | null; status: TtsStatus; rate: number; index: number; total: number };
+
+const RATE_STORE = "doctor.ttsRate";
+export const RATES = [1, 1.25, 1.5, 2] as const;
+
+function readRate(): number {
+  try {
+    const raw = typeof window === "undefined" ? null : window.localStorage.getItem(RATE_STORE);
+    const n = raw ? Number(raw) : 1;
+    return RATES.includes(n as (typeof RATES)[number]) ? n : 1;
+  } catch {
+    return 1;
+  }
+}
+
+let state: TtsState = { id: null, status: "idle", rate: readRate(), index: 0, total: 0 };
+const stateListeners = new Set<() => void>();
+function setState(patch: Partial<TtsState>) {
+  state = { ...state, ...patch };
+  stateListeners.forEach((fn) => fn());
+}
+
+/**
+ * What is being read right now, so the answer's button still shows the truth after the page
+ * has been unmounted and mounted again, and so only one answer speaks at a time.
+ */
+export const ttsStore = {
+  subscribe(fn: () => void) {
+    stateListeners.add(fn);
+    return () => {
+      stateListeners.delete(fn);
+    };
+  },
+  get: (): TtsState => state,
+};
+
+/** The id a button uses to know whether this text is the one speaking. */
+export const speechId = (text: string) => cacheId(plainForSpeech(text));
+
+export function setRate(rate: number) {
+  const next = RATES.includes(rate as (typeof RATES)[number]) ? rate : 1;
+  try {
+    window.localStorage.setItem(RATE_STORE, String(next));
+  } catch {
+    /* private mode */
+  }
+  if (player) player.playbackRate = next;
+  setState({ rate: next });
+}
+
+/** Lock-screen and headphone controls, and the reason Android keeps the audio session alive. */
+function setSession(title: string | null) {
+  try {
+    const ms = typeof navigator === "undefined" ? null : navigator.mediaSession;
+    if (!ms) return;
+    if (!title) {
+      ms.metadata = null;
+      return;
+    }
+    ms.metadata = new MediaMetadata({ title, artist: "The Doctor" });
+    ms.setActionHandler("play", () => resumeTts());
+    ms.setActionHandler("pause", () => pauseTts());
+    ms.setActionHandler("stop", () => stopTts());
+  } catch {
+    /* not supported on this browser */
+  }
+}
+
 let player: HTMLAudioElement | null = null;
 let stopPlayback: (() => void) | null = null;
 let playbackStopped = false;
@@ -293,6 +362,8 @@ export function unlockAudio() {
 export function stopTts() {
   playbackStopped = true;
   paused = false;
+  setSession(null);
+  setState({ id: null, status: "idle", index: 0, total: 0 });
   stopPlayback?.();
   stopPlayback = null;
   const gate = resumeGate;
@@ -307,6 +378,7 @@ export function stopTts() {
 export function pauseTts() {
   if (playbackStopped || paused) return;
   paused = true;
+  setState({ status: "paused" });
   try {
     player?.pause();
   } catch {
@@ -318,6 +390,7 @@ export function pauseTts() {
 export function resumeTts() {
   if (!paused) return;
   paused = false;
+  setState({ status: "playing" });
   const gate = resumeGate;
   resumeGate = null;
   if (gate) {
@@ -363,6 +436,7 @@ function play(blob: Blob, onStart?: () => void): Promise<void> {
     a.onended = () => finish(resolve);
     a.onerror = () => finish(() => reject(new TtsError("playback")));
     a.onplaying = () => onStart?.();
+    a.playbackRate = state.rate;
     a.src = url;
     a.play().catch((e) => finish(() => reject(new TtsError("playback", String(e)))));
   });
@@ -379,19 +453,47 @@ export type SpeakHandlers = {
 export async function speakTts(text: string, handlers: SpeakHandlers = {}): Promise<void> {
   stopTts();
   playbackStopped = false;
-  const chunks = chunkForTts(plainForSpeech(text));
+  const clean = plainForSpeech(text);
+  const chunks = chunkForTts(clean);
   if (!chunks.length) return;
+  setState({ id: cacheId(clean), status: "loading", index: 0, total: chunks.length });
+  setSession(clean.slice(0, 70));
+
+  // Fetch a couple of chunks ahead of the playhead, so the voice does not fall silent between
+  // two pieces while the next one is still being made.
+  const ready: (Blob | null | undefined)[] = new Array(chunks.length).fill(undefined);
+  const inflight = new Map<number, Promise<void>>();
+  const fetchAt = (i: number) => {
+    if (i < 0 || i >= chunks.length || ready[i] !== undefined || inflight.has(i)) return;
+    const job = ttsBlob(chunks[i]!)
+      .then((b) => {
+        ready[i] = b;
+      })
+      .catch(() => {
+        ready[i] = null;
+      })
+      .finally(() => inflight.delete(i));
+    inflight.set(i, job);
+  };
+  for (let i = 0; i < Math.min(3, chunks.length); i++) fetchAt(i);
+
   let started = false;
-  let pending: Promise<Blob | null> = ttsBlob(chunks[0]!).catch(() => null);
   for (let i = 0; i < chunks.length; i++) {
-    let blob = await pending;
+    fetchAt(i + 1);
+    fetchAt(i + 2);
+    let blob = ready[i] ?? null;
+    if (blob === null && ready[i] === undefined) {
+      await (inflight.get(i) ?? Promise.resolve());
+      if (playbackStopped) return;
+      blob = ready[i] ?? null;
+    }
     if (playbackStopped) return;
     if (!blob) blob = await ttsBlob(chunks[i]!);
-    const next = i + 1 < chunks.length ? ttsBlob(chunks[i + 1]!).catch(() => null) : null;
     const position = i;
     // A pause that landed between two chunks holds the next one back instead of skipping it.
     if (!(await waitWhilePaused())) return;
     await play(blob, () => {
+      setState({ status: "playing", index: position + 1 });
       handlers.onProgress?.(position + 1, chunks.length);
       if (!started) {
         started = true;
@@ -399,9 +501,12 @@ export async function speakTts(text: string, handlers: SpeakHandlers = {}): Prom
       }
     });
     if (playbackStopped) return;
-    pending = next ?? Promise.resolve(null);
   }
   handlers.onEnd?.();
+  if (!playbackStopped) {
+    setSession(null);
+    setState({ id: null, status: "idle", index: 0, total: 0 });
+  }
 }
 
 /** Which sentence to show for a voice failure, in the student's language. */
