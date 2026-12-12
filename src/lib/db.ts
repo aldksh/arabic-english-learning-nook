@@ -9,6 +9,7 @@ import type {
   Mistake,
   Note,
   QuestionSet,
+  Recording,
   SimilarResult,
   StudyDoc,
   StudyPlan,
@@ -30,13 +31,14 @@ interface DoctorDB extends DBSchema {
   lecture: { key: string; value: { id: string; sig: string; script: string; at: number } };
   masks: { key: string; value: { id: string; docId: string; slide: number; boxes: unknown[]; at: number } };
   summary: { key: string; value: { id: string; docId: string; text: string; at: number } };
+  recordings: { key: string; value: Recording };
 }
 
 let dbPromise: Promise<IDBPDatabase<DoctorDB>> | null = null;
 
 export function db() {
   if (!dbPromise) {
-    dbPromise = openDB<DoctorDB>("the-doctor", 7, {
+    dbPromise = openDB<DoctorDB>("the-doctor", 8, {
       upgrade(d, oldVersion) {
         if (oldVersion < 1) {
         const docs = d.createObjectStore("docs", { keyPath: "id" });
@@ -61,6 +63,8 @@ export function db() {
         // Parts of a slide he covered to test himself on.
         if (oldVersion < 6) d.createObjectStore("masks", { keyPath: "id" });
         if (oldVersion < 7) d.createObjectStore("summary", { keyPath: "id" });
+        // Lectures recorded in the hall, with their audio, waiting to be transcribed.
+        if (oldVersion < 8) d.createObjectStore("recordings", { keyPath: "id" });
       },
     });
   }
