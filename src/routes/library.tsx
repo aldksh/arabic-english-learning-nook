@@ -30,6 +30,7 @@ import { repo } from "@/lib/db";
 import { ACCEPT } from "@/lib/extract";
 import { errorText, useI18n } from "@/lib/i18n";
 import { GeminiError, testConnection, useGeminiKey } from "@/lib/gemini";
+import { searchInside } from "@/lib/search";
 import { useDocs, useRefresh } from "@/lib/queries";
 import type { StudyDoc, SubjectFolder } from "@/lib/types";
 import books from "@/assets/books.webp";
@@ -132,6 +133,7 @@ function LibraryPage() {
   );
   const unsortedCount = docs.filter((d) => !d.category).length;
   const query = q.trim().toLowerCase();
+  const hits = useMemo(() => (query.length >= 2 ? searchInside(docs, q) : []), [docs, q, query.length]);
 
   const shown = docs.filter((d) => {
     if (query) return d.name.toLowerCase().includes(query);
@@ -279,6 +281,34 @@ function LibraryPage() {
           </div>
         )}
 
+        {query.length >= 2 && hits.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-2 text-sm font-extrabold">{t("insideFiles")}</p>
+            <ul className="grid gap-2">
+              {hits.map((h, i) => (
+                <li key={`${h.docId}-${i}`}>
+                  <Link
+                    to="/doc/$docId"
+                    params={{ docId: h.docId }}
+                    search={{ q: undefined }}
+                    className="block rounded-2xl bg-card p-2.5 shadow-card"
+                  >
+                    <p className="text-[0.7rem] font-bold text-primary" dir="auto">
+                      {h.docName}
+                      {h.where ? ` · ${h.where}` : ""}
+                    </p>
+                    <p className="mt-1 break-words text-sm leading-relaxed text-muted-foreground" dir="auto">
+                      {h.before}
+                      <mark className="rounded bg-gold/40 px-0.5 text-foreground">{h.match}</mark>
+                      {h.after}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <ul className="mt-3 grid gap-2">
           {shown.map((d) => (
             <li key={d.id} className="flex items-center gap-2 rounded-2xl bg-card p-2 pe-1 shadow-card">
@@ -331,7 +361,7 @@ function LibraryPage() {
           ))}
         </ul>
 
-        {docsQ.isSuccess && (inSubject || query) && shown.length === 0 && (
+        {docsQ.isSuccess && (inSubject || query) && shown.length === 0 && hits.length === 0 && (
           <div className="mt-6 flex flex-col items-center rounded-3xl border-2 border-dashed border-primary/30 bg-card/60 p-8 text-center">
             <img src={books} alt="" width={96} height={96} className="size-24 object-contain" />
             <p className="mt-2 font-bold text-muted-foreground">{query ? t("noResults") : t("emptyFolder")}</p>
