@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BarChart3, Clock, FileText, Hash, ListChecks, Loader2, Play, Printer, Trash2, Zap } from "lucide-react";
+import { BarChart3, Clock, FileText, Hash, ListChecks, Loader2, Pencil, Play, Printer, Trash2, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -19,6 +19,7 @@ import { DocSelect } from "@/components/doctor/DocSelect";
 import { Chip, FieldCard } from "@/components/doctor/FieldCard";
 import { KeyNotice } from "@/components/doctor/KeyNotice";
 import { PageHeader, Panel } from "@/components/doctor/PageHeader";
+import { QuestionsEditor } from "@/components/doctor/QuestionEditor";
 import { generateQuestions } from "@/lib/ai";
 import { repo, uid } from "@/lib/db";
 import { GeminiError } from "@/lib/gemini";
@@ -57,6 +58,7 @@ function QuestionsPage() {
   const [diff, setDiff] = useState<Difficulty>("medium");
   const [busy, setBusy] = useState(false);
   const [toDelete, setToDelete] = useState<QuestionSet | null>(null);
+  const [editingSet, setEditingSet] = useState<QuestionSet | null>(null);
 
   useEffect(() => {
     if (!docId && docs[0]) setDocId(docs[0].id);
@@ -184,6 +186,16 @@ function QuestionsPage() {
                     <Play /> {t("startQuiz")}
                   </Link>
                 </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="rounded-full"
+                  aria-label={t("editQuestions")}
+                  title={t("editQuestions")}
+                  onClick={() => setEditingSet(s)}
+                >
+                  <Pencil />
+                </Button>
                 <PrintMenu
                   title={s.title}
                   questions={s.questions}
@@ -209,6 +221,9 @@ function QuestionsPage() {
               </li>
             ))}
           </ul>
+        )}
+        {editingSet && (
+          <QuestionsEditor key={editingSet.id} set={editingSet} onClose={() => setEditingSet(null)} />
         )}
         <AlertDialog open={!!toDelete} onOpenChange={(open) => { if (!open) setToDelete(null); }}>
           <AlertDialogContent>
