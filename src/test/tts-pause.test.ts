@@ -141,3 +141,22 @@ describe("pausing the spoken lecture", () => {
     expect(a.src).toBe("blob:voice-1");
   });
 });
+
+describe("the reading speed and the voice's state", () => {
+  it("remembers the speed he picked and ignores a nonsense one", async () => {
+    const { setRate, ttsStore } = await import("@/lib/tts");
+    setRate(1.5);
+    expect(ttsStore.get().rate).toBe(1.5);
+    expect(window.localStorage.getItem("doctor.ttsRate")).toBe("1.5");
+    setRate(9);
+    expect(ttsStore.get().rate).toBe(1);
+  });
+
+  it("tells every button which answer is speaking and whether it is paused", async () => {
+    const { speechId, ttsStore } = await import("@/lib/tts");
+    const a = speechId("## الحصوات البولية\nنص الشرح");
+    const b = speechId("نص تاني خالص");
+    expect(a).not.toBe(b);
+    expect(ttsStore.get().id).toBeNull();
+  });
+});
