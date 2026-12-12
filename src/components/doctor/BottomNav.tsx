@@ -42,7 +42,7 @@ export function BottomNav() {
         <Link to="/" aria-label={t("navHome")}>{item("home", t("navHome"), House)}</Link>
         <Link to="/library" aria-label={t("navLibrary")}>{item("library", t("navLibrary"), Library)}</Link>
         {last ? (
-          <Link to="/doc/$docId" params={{ docId: last }} aria-label={t("navExplain")}>{item("explain", t("navExplain"), BookOpenText)}</Link>
+          <Link to="/doc/$docId" params={{ docId: last }} search={{ q: undefined }} aria-label={t("navExplain")}>{item("explain", t("navExplain"), BookOpenText)}</Link>
         ) : (
           <Link to="/explain" aria-label={t("navExplain")}>{item("explain", t("navExplain"), BookOpenText)}</Link>
         )}
