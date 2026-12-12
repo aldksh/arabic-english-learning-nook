@@ -24,8 +24,9 @@ const A4_CSS = `
   R .sheet-body li{margin:0.1em 0;padding:0;break-inside:avoid;page-break-inside:avoid}
   R .sheet-body li::marker{color:#6b4bd6}
   R .sheet-body strong{color:#2f1d84}
-  R .sheet-body mark{background:#fff3b8;color:#1a1a2e;padding:0;border-radius:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-  R .sheet-body mark.prof{background:#ffe7e4;color:#a5121e;font-weight:800}
+  R .sheet-body mark{background:none;color:#8a6300;padding:0;border-radius:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  R .sheet-body mark.prof{background:none;color:#a5121e;font-weight:800}
+  R .sheet-body .warn{color:#a5121e;font-weight:800;background:none}
   R .sheet-body .def{color:#0f6b45;font-weight:800}
   R .sheet-body .callout{margin:0.4em 0;padding:0.35em 0.55em;border-radius:6px;border-inline-start:3px solid #7c4dff;background:#f8f6ff;break-inside:avoid;page-break-inside:avoid}
   R .sheet-body .callout-definition{border-color:#2f6fe0;background:#f3f7ff}
