@@ -133,6 +133,9 @@
   --accent: oklch(0.9 0.05 285);
   --accent-foreground: oklch(0.3 0.15 280);
   --destructive: oklch(0.58 0.22 25);
+  /* emphasis ink: a highlight colours the words, it does not paint a block behind them */
+  --ink-mark: oklch(0.55 0.13 70);
+  --ink-warn: oklch(0.52 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
   --success: oklch(0.62 0.17 150);
   --success-foreground: oklch(0.99 0 0);
@@ -200,6 +203,8 @@
   --input: oklch(0.4 0.09 280);
   --chip: oklch(0.31 0.09 278);
   --chip-foreground: oklch(0.95 0.02 285);
+  --ink-mark: oklch(0.86 0.15 85);
+  --ink-warn: oklch(0.76 0.16 25);
   --gradient-panel: linear-gradient(180deg, oklch(0.26 0.09 276), oklch(0.22 0.08 274));
   --shadow-card: 0 6px 18px -8px oklch(0 0 0 / 0.5), inset 0 1px 0 oklch(1 0 0 / 0.06);
 }
@@ -464,24 +469,25 @@
 .prose-doctor em {
   color: color-mix(in oklab, var(--tile-blue) 55%, var(--card-foreground));
 }
-/* A highlight must stay inside its own line box: no vertical padding, border or radius,
-   otherwise a wrapped highlight grows past the line and paints over the next one. */
+/* Emphasis is a colour on the words themselves, not a block painted behind them: a key phrase
+   turns gold, a warning or the professor's emphasis turns red. No padding, border or radius,
+   so a wrapped phrase stays inside its own line box. */
 .prose-doctor mark,
 .file-text mark {
-  color: inherit;
+  color: var(--ink-mark);
   font-style: normal;
   font-weight: var(--font-weight-normal);
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: color-mix(in oklab, var(--gold) 40%, transparent);
+  background: none;
 }
-/* The professor's emphasis (!!text!!): red, stronger than the gold key-phrase highlight */
+/* The professor's emphasis (!!text!!) and %%warnings%%: red ink. */
 .prose-doctor mark.prof,
 .file-text mark.prof {
   font-weight: var(--font-weight-normal);
-  color: color-mix(in oklab, var(--prof) 80%, var(--card-foreground));
-  background: color-mix(in oklab, var(--prof) 13%, transparent);
+  color: var(--ink-warn);
+  background: none;
 }
 /* The English term the doctor keeps in English, inside its own parentheses: blue and bold
    so the eye can pick it out of the Arabic line. */
@@ -500,9 +506,9 @@
 /* No padding or radius: a wrapped warning must stay inside its own line box, like the highlight. */
 .prose-doctor .warn,
 .file-text .warn {
-  color: color-mix(in oklab, var(--destructive) 85%, var(--card-foreground));
+  color: var(--ink-warn);
   font-weight: 700;
-  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+  background: none;
 }
 /* Where a point came from: "(ص 14، 15)" — present but quiet, so it never competes with the text. */
 .prose-doctor .pgref,
@@ -681,14 +687,14 @@
   --tile-green: oklch(0.82 0.15 158);
   --destructive: oklch(0.7 0.19 25);
   --prof: oklch(0.72 0.19 25);
+  --ink-mark: oklch(0.88 0.15 85);
+  --ink-warn: oklch(0.8 0.15 25);
 }
 .sheet-dialog .prose-doctor mark {
-  background: oklch(0.82 0.14 88 / 0.18);
-  color: oklch(0.95 0.07 92);
+  background: none;
 }
 .sheet-dialog .prose-doctor mark.prof {
-  background: oklch(0.62 0.18 25 / 0.26);
-  color: oklch(0.9 0.11 25);
+  background: none;
 }
 .sheet-dialog .prose-doctor .pgref {
   color: oklch(0.82 0.03 285 / 0.7);
