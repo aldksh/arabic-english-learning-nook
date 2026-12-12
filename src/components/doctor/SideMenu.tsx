@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarCheck, Info, Layers, Menu, RotateCcw, Settings, WandSparkles } from "lucide-react";
+import { CalendarCheck, Clock, Info, Layers, Menu, RotateCcw, Settings, WandSparkles } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useI18n } from "@/lib/i18n";
 import { AboutDialog } from "./AboutDialog";
@@ -18,6 +18,7 @@ function SideMenuDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const { t, dir } = useI18n();
   const [about, setAbout] = useState(false);
   const items = [
+    { to: "/exam" as const, label: t("navExam"), Icon: Clock, cls: "bg-tile-orange" },
     { to: "/flashcards" as const, label: t("navFlashcards"), Icon: Layers, cls: "bg-tile-blue" },
     { to: "/mistakes" as const, label: t("navMistakes"), Icon: RotateCcw, cls: "bg-tile-green" },
     { to: "/similar" as const, label: t("navSimilar"), Icon: WandSparkles, cls: "bg-tile-purple" },
