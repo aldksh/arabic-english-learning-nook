@@ -5,7 +5,7 @@ import { VoiceFailureDialog } from "@/components/doctor/VoiceFailure";
 import { GeminiError } from "@/lib/gemini";
 import { useI18n } from "@/lib/i18n";
 import { cachedLecture, lectureScript } from "@/lib/lecture";
-import { pauseTts, resumeTts, speakTts, stopTts, TtsError, unlockAudio } from "@/lib/tts";
+import { pauseTts, resumeTts, speakTts, speechId, stopTts, TtsError, ttsStore, unlockAudio } from "@/lib/tts";
 import type { StudyDoc } from "@/lib/types";
 
 /**
@@ -31,15 +31,36 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     alive.current = true;
     let live = true;
     void cachedLecture(doc).then((script) => {
-      if (live) setSaved(Boolean(script));
+      if (!live) return;
+      setSaved(Boolean(script));
+      // Still reading when he came back to the page: show that, not "Listen".
+      const st = ttsStore.get();
+      if (script && st.id === speechId(script)) {
+        setPlaying(st.status === "playing");
+        setPaused(st.status === "paused");
+        setMaking(st.status === "loading");
+      }
     });
     return () => {
       live = false;
       alive.current = false;
       run.current += 1;
-      stopTts();
+      // The voice is not stopped here on purpose: leaving the page must not silence it.
     };
   }, [doc]);
+
+  // When the voice finishes (or another one takes over), this card goes back to rest.
+  useEffect(
+    () =>
+      ttsStore.subscribe(() => {
+        const st = ttsStore.get();
+        if (st.id !== null) return;
+        setPlaying(false);
+        setPaused(false);
+        setMaking(false);
+      }),
+    [],
+  );
 
   const stop = () => {
     run.current += 1;
