@@ -245,6 +245,21 @@
   }
 }
 
+/*
+ * The rail down the side of the frame is not part of the page: on a tablet it stays where
+ * it is while a long explanation scrolls, pinned to the frame's inline-start edge (the
+ * reading side, so it is on the right in Arabic) rather than riding up with the content.
+ */
+@media (min-width: 768px) {
+  .side-rail {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: max(0px, calc(50% - var(--shell-max) / 2));
+    inset-inline-end: auto;
+    width: 6rem;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
