@@ -10,6 +10,7 @@ import {
   audioFileName,
   downloadSpeech,
   pauseTts,
+  quotaWaitText,
   RATES,
   resumeTts,
   setRate,
@@ -34,13 +35,13 @@ import type { StudyDoc } from "@/lib/types";
  * whole recording on the phone as one audio file.
  */
 export function ListenLecture({ doc }: { doc: StudyDoc }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [making, setMaking] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const [saved, setSaved] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ kind: string; detail?: string } | null>(null);
   const [downloading, setDownloading] = useState<{ at: number; of: number } | null>(null);
   const run = useRef(0);
   const alive = useRef(true);
@@ -125,7 +126,8 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
       setPlaying(false);
       setPaused(false);
       setProgress(null);
-      setFailure(e instanceof TtsError || e instanceof GeminiError ? e.kind : "unknown");
+      const kind = e instanceof TtsError || e instanceof GeminiError ? e.kind : "unknown";
+      setFailure({ kind, detail: e instanceof TtsError ? quotaWaitText(e.retryAfter, lang) : "" });
     }
   };
 
@@ -152,7 +154,8 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
       if (alive.current) toast.success(t("ttsDownloadDone"));
     } catch (e) {
       if (!alive.current) return;
-      setFailure(e instanceof TtsError || e instanceof GeminiError ? e.kind : "unknown");
+      const kind = e instanceof TtsError || e instanceof GeminiError ? e.kind : "unknown";
+      setFailure({ kind, detail: e instanceof TtsError ? quotaWaitText(e.retryAfter, lang) : "" });
     } finally {
       if (alive.current) setDownloading(null);
     }
@@ -256,7 +259,11 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
           </Button>
         </div>
       </div>
-      <VoiceFailureDialog kind={failure} onClose={() => setFailure(null)} />
+      <VoiceFailureDialog
+        kind={failure?.kind ?? null}
+        detail={failure?.detail}
+        onClose={() => setFailure(null)}
+      />
     </>
   );
 }
