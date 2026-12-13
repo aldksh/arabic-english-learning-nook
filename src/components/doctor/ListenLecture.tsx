@@ -1,11 +1,25 @@
-import { Headphones, Loader2, Pause, Play, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Download, Gauge, Headphones, Loader2, Pause, Play, Square } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { VoiceFailureDialog } from "@/components/doctor/VoiceFailure";
 import { GeminiError } from "@/lib/gemini";
 import { useI18n } from "@/lib/i18n";
 import { cachedLecture, lectureScript } from "@/lib/lecture";
-import { pauseTts, resumeTts, speakTts, speechId, stopTts, TtsError, ttsStore, unlockAudio } from "@/lib/tts";
+import {
+  audioFileName,
+  downloadSpeech,
+  pauseTts,
+  RATES,
+  resumeTts,
+  setRate,
+  speakTts,
+  speechId,
+  stopTts,
+  TtsError,
+  ttsStore,
+  unlockAudio,
+} from "@/lib/tts";
 import type { StudyDoc } from "@/lib/types";
 
 /**
@@ -15,6 +29,9 @@ import type { StudyDoc } from "@/lib/types";
  *
  * The button holds the voice where it is: tapping it again carries on from the same word
  * instead of starting the lecture over. The square button next to it goes back to the start.
+ *
+ * Under it sit the reading speed, which goes up to 3×, and a download button that puts the
+ * whole recording on the phone as one audio file.
  */
 export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const { t } = useI18n();
@@ -24,8 +41,11 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<{ at: number; of: number } | null>(null);
   const run = useRef(0);
   const alive = useRef(true);
+  const store = useSyncExternalStore(ttsStore.subscribe, ttsStore.get, () => null);
+  const rate = store?.rate ?? 1;
 
   useEffect(() => {
     alive.current = true;
@@ -119,6 +139,33 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     setPaused(false);
   };
 
+  /** The whole walkthrough as one file, ready to keep or send to someone. */
+  const download = async () => {
+    if (downloading) return;
+    setDownloading({ at: 0, of: 0 });
+    try {
+      const script = await lectureScript(doc);
+      setSaved(true);
+      await downloadSpeech(script, audioFileName(doc.name), (at, of) => {
+        if (alive.current) setDownloading({ at, of });
+      });
+      if (alive.current) toast.success(t("ttsDownloadDone"));
+    } catch (e) {
+      if (!alive.current) return;
+      setFailure(e instanceof TtsError || e instanceof GeminiError ? e.kind : "unknown");
+    } finally {
+      if (alive.current) setDownloading(null);
+    }
+  };
+
+  const nextRate = () =>
+    setRate(RATES[(RATES.indexOf(rate as (typeof RATES)[number]) + 1) % RATES.length]!);
+  const downloadLabel = downloading
+    ? downloading.of
+      ? `${t("ttsDownloading")} ${downloading.at}/${downloading.of}`
+      : t("ttsDownloading")
+    : t("ttsDownload");
+
   const where = progress ? ` · ${progress.at}/${progress.of}` : "";
   const state = making
     ? t("listenMaking")
@@ -129,7 +176,13 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
         : saved
           ? t("listenReady")
           : t("listenSub");
-  const label = making ? "stopReading" : paused ? "listenResume" : playing ? "listenPause" : "listenPlay";
+  const label = making
+    ? "stopReading"
+    : paused
+      ? "listenResume"
+      : playing
+        ? "listenPause"
+        : "listenPlay";
 
   return (
     <>
@@ -141,6 +194,33 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
           <div className="min-w-0 flex-1">
             <p className="font-extrabold">{t("listenTitle")}</p>
             <p className="text-xs font-semibold leading-relaxed text-muted-foreground">{state}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void download()}
+                disabled={!!downloading}
+                aria-label={downloadLabel}
+                title={downloadLabel}
+                className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] font-bold text-secondary-foreground disabled:opacity-70"
+              >
+                {downloading ? (
+                  <Loader2 className="size-3 animate-spin" />
+                ) : (
+                  <Download className="size-3" />
+                )}
+                {downloadLabel}
+              </button>
+              <button
+                type="button"
+                onClick={nextRate}
+                aria-label={t("speedLabel")}
+                title={t("speedLabel")}
+                className="inline-flex items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[0.7rem] font-bold text-secondary-foreground"
+              >
+                <Gauge className="size-3" />
+                {rate}×
+              </button>
+            </div>
           </div>
           {playing || paused ? (
             <Button
@@ -163,7 +243,15 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
             onClick={() => (making ? stop() : paused ? resume() : playing ? pause() : void start())}
             aria-label={t(label)}
           >
-            {making ? <Loader2 className="animate-spin" /> : paused ? <Play /> : playing ? <Pause /> : <Play />}
+            {making ? (
+              <Loader2 className="animate-spin" />
+            ) : paused ? (
+              <Play />
+            ) : playing ? (
+              <Pause />
+            ) : (
+              <Play />
+            )}
             {t(label)}
           </Button>
         </div>
