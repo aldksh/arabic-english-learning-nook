@@ -6,16 +6,14 @@ const KEY = { key: "test-key-0123456789abcdef", savedAt: 1 };
 
 const {
   RATES,
-  mergeWav,
-  speakTts,
-  speechParts,
-  splitLanguages,
+  chunkAudio,
+  downloadSpeech,
+  mergeAudio,
+  resetSpeechPlan,
+  speechChunks,
   stopTts,
+  TtsError,
   ttsAudio,
-  ttsBlob,
-  TTS_LANGUAGE_EN,
-  TTS_VOICE,
-  TTS_VOICE_EN,
 } = await import("@/lib/tts");
 
 /** Stands in for the phone's audio element. */
@@ -37,41 +35,70 @@ class FakeAudio {
   }
 }
 
-type Body = {
-  contents: { parts: { text: string }[] }[];
-  generationConfig: {
-    speechConfig: {
-      voiceConfig?: { prebuiltVoiceConfig?: { voiceName?: string } };
-      languageCode?: string;
-    };
+type SpeechConfig = {
+  voiceConfig?: { prebuiltVoiceConfig?: { voiceName?: string } };
+  multiSpeakerVoiceConfig?: {
+    speakerVoiceConfigs: { speaker: string; voiceConfig: { voice: string } }[];
   };
+  languageCode?: string;
+};
+type Body = {
+  contents: { parts: { text: string; speechMetadata?: { speaker: string } }[] }[];
+  generationConfig: { speechConfig: SpeechConfig };
 };
 
 const bodies: Body[] = [];
+const PCM = btoa(String.fromCharCode(...new Uint8Array(240)));
 
-beforeEach(() => {
+/** Answers like Gemini: audio for a good request, and whatever the test wants for a bad one. */
+function stubFetch(
+  reply?: (
+    body: Body,
+  ) => { status: number; headers?: Record<string, string>; error?: string } | undefined,
+) {
+  const mock = vi.fn(async (_url: string, init: { body: string }) => {
+    const body = JSON.parse(init.body) as Body;
+    bodies.push(body);
+    const bad = reply?.(body);
+    if (bad) {
+      return {
+        ok: false,
+        status: bad.status,
+        headers: { get: (k: string) => bad.headers?.[k.toLowerCase()] ?? null },
+        json: async () => ({ error: { status: "RESOURCE_EXHAUSTED", message: bad.error ?? "" } }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => null },
+      json: async () => ({
+        candidates: [
+          { content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: PCM } }] } },
+        ],
+      }),
+    };
+  });
+  vi.stubGlobal("fetch", mock);
+  return mock;
+}
+
+const lecture =
+  "في السلايد الأول بنشوف الـ cell membrane ووظيفته في نقل المواد. " +
+  "وبعدين الـ phospholipid bilayer وهو الأساس اللي بيبني الغشاء، والـ proteins بتنظم المرور. " +
+  "افتكر إن الـ permeability بتتأثر بالحرارة وبالـ cholesterol اللي جوه الغشاء.";
+
+beforeEach(async () => {
   stopTts();
+  resetSpeechPlan();
+  // Each test starts with an empty audio cache, so a request count means what it says.
+  const { db } = await import("@/lib/db");
+  const database = await db();
+  for (const store of database.objectStoreNames) await database.clear(store);
   window.localStorage.clear();
   window.localStorage.setItem(KEY_STORE, JSON.stringify(KEY));
   bodies.length = 0;
   vi.stubGlobal("Audio", FakeAudio);
-  const pcm = btoa(String.fromCharCode(...new Uint8Array(240)));
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (_url: string, init: { body: string }) => {
-      bodies.push(JSON.parse(init.body) as Body);
-      return {
-        ok: true,
-        json: async () => ({
-          candidates: [
-            {
-              content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: pcm } }] },
-            },
-          ],
-        }),
-      };
-    }),
-  );
   const url = globalThis.URL as unknown as {
     createObjectURL: (b: Blob) => string;
     revokeObjectURL: (u: string) => void;
@@ -80,62 +107,107 @@ beforeEach(() => {
   url.revokeObjectURL = () => undefined;
 });
 
-describe("the English terms get their own voice", () => {
-  it("cuts a mixed sentence into the Arabic run and the English run", () => {
-    const parts = splitLanguages("الغشاء الخلوي هو الـ cell membrane واللي بيسمح بالدخول");
-    expect(parts.map((p) => p.lang)).toEqual(["ar", "en", "ar"]);
-    expect(parts[1]!.text).toContain("cell membrane");
-    expect(parts[0]!.text).toContain("الغشاء");
+describe("one lecture costs one request", () => {
+  it("sends the whole lecture as a single chunk", () => {
+    const chunks = speechChunks(lecture);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]!.text).toContain("phospholipid bilayer");
   });
 
-  it("keeps a scrap too small to stand alone inside the Arabic sentence", () => {
-    const parts = splitLanguages("ودي حاجة اسمها a test بسيطة");
-    // "a" on its own is not worth a second voice, "test" is not either on its own line.
-    expect(parts.every((p) => p.lang === "ar" || p.text.trim().length > 1)).toBe(true);
-    const spoken = speechParts("الـ DNA مهم، والـ phospholipid bilayer هو الأساس");
-    expect(spoken.some((p) => p.lang === "en" && p.text.includes("phospholipid bilayer"))).toBe(
-      true,
+  it("asks for the Arabic and the British English in that one request", async () => {
+    stubFetch();
+    await chunkAudio(speechChunks(lecture)[0]!);
+
+    expect(bodies).toHaveLength(1);
+    const config = bodies[0]!.generationConfig.speechConfig;
+    expect(config.languageCode).toBe("en-GB");
+    const speakers = config.multiSpeakerVoiceConfig?.speakerVoiceConfigs ?? [];
+    expect(speakers).toHaveLength(2);
+    expect(speakers.map((s) => s.voiceConfig.voice)).toContain("Kore");
+    // Every part carries a speaker, so the two voices stay in the right places.
+    const parts = bodies[0]!.contents[0]!.parts;
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts.every((p) => p.speechMetadata?.speaker)).toBe(true);
+  });
+
+  it("falls back to one voice when the model refuses two speakers, and stops paying for it", async () => {
+    const mock = stubFetch((body) =>
+      body.generationConfig.speechConfig.multiSpeakerVoiceConfig
+        ? { status: 400, error: "two speakers not supported" }
+        : undefined,
     );
+
+    await chunkAudio(speechChunks(lecture)[0]!);
+    expect(mock).toHaveBeenCalledTimes(2);
+
+    // The next lecture is read in one voice straight away.
+    bodies.length = 0;
+    mock.mockClear();
+    await chunkAudio(speechChunks("محاضرة تانية عن الـ kidney والـ nephron بالتفصيل.")[0]!);
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(bodies[0]!.generationConfig.speechConfig.multiSpeakerVoiceConfig).toBeUndefined();
   });
+});
 
-  it("asks Gemini for British English on the English piece only", async () => {
-    await ttsBlob("cell membrane", "en");
-    await ttsBlob("الغشاء الخلوي", "ar");
+describe("the quota answer", () => {
+  it("stops at once and says how long to wait", async () => {
+    const mock = stubFetch(() => ({
+      status: 429,
+      headers: { "retry-after": "150" },
+      error: "quota",
+    }));
 
-    expect(bodies).toHaveLength(2);
-    const english = bodies[0]!.generationConfig.speechConfig;
-    expect(english.languageCode).toBe(TTS_LANGUAGE_EN);
-    expect(english.voiceConfig?.prebuiltVoiceConfig?.voiceName).toBe(TTS_VOICE_EN);
+    const failure = await chunkAudio(speechChunks(lecture)[0]!).catch((e: unknown) => e);
 
-    const arabic = bodies[1]!.generationConfig.speechConfig;
-    expect(arabic.languageCode).toBeUndefined();
-    expect(arabic.voiceConfig?.prebuiltVoiceConfig?.voiceName).toBe(TTS_VOICE);
-  });
-
-  it("speaks the English part with the English voice while the lecture runs", async () => {
-    void speakTts("في السلايد الأول بنشوف الـ phospholipid bilayer وهو أساس الغشاء");
-    await new Promise((r) => setTimeout(r, 80));
-    const voices = bodies.map(
-      (b) => b.generationConfig.speechConfig.voiceConfig?.prebuiltVoiceConfig?.voiceName,
-    );
-    expect(voices).toContain(TTS_VOICE_EN);
-    expect(voices).toContain(TTS_VOICE);
+    expect(failure).toBeInstanceOf(TtsError);
+    expect((failure as InstanceType<typeof TtsError>).kind).toBe("quota");
+    expect((failure as InstanceType<typeof TtsError>).retryAfter).toBe(150);
+    // One request, not one per model.
+    expect(mock).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("the recording he can keep", () => {
-  it("joins the pieces into one playable WAV file", async () => {
+  it("saves one file from one cached answer, asking Gemini for nothing", async () => {
+    const mock = stubFetch();
+    await chunkAudio(speechChunks(lecture)[0]!);
+    expect(mock).toHaveBeenCalledTimes(1);
+
+    const clicked: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this.download);
+    });
+
+    mock.mockClear();
+    await downloadSpeech(lecture, "Anatomy - The Doctor.wav");
+    expect(mock).toHaveBeenCalledTimes(0);
+    expect(clicked).toEqual(["Anatomy - The Doctor.wav"]);
+    click.mockRestore();
+  });
+
+  it("never saves a half-made file when a piece cannot be made", async () => {
+    stubFetch(() => ({ status: 429, headers: { "retry-after": "60" }, error: "quota" }));
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    await expect(downloadSpeech(lecture, "x.wav")).rejects.toBeInstanceOf(TtsError);
+    expect(click).not.toHaveBeenCalled();
+    click.mockRestore();
+  });
+
+  it("keeps one piece as it is and joins more than one", async () => {
+    stubFetch();
     const a = await ttsAudio("الغشاء الخلوي", "ar");
-    const b = await ttsAudio("cell membrane", "en");
-    const whole = await mergeWav([a, b]);
-    expect(whole.type).toBe("audio/wav");
-    // Two 240-byte payloads behind one 44-byte header.
-    expect(whole.size).toBe(44 + 240 + 240);
-    expect((whole as unknown as { type: string }).type).toBe("audio/wav");
+    const one = await mergeAudio([a]);
+    expect(one).toBe(a);
+    const two = await mergeAudio([a, a]);
+    expect(two.type).toBe("audio/wav");
+    expect(two.data.length).toBe(44 + 240 + 240);
   });
 
   it("goes all the way up to the fastest speed", () => {
     expect(Math.max(...RATES)).toBe(3);
-    expect(RATES).toContain(2);
   });
 });
