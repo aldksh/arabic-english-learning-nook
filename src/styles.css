@@ -209,6 +209,42 @@
   --shadow-card: 0 6px 18px -8px oklch(0 0 0 / 0.5), inset 0 1px 0 oklch(1 0 0 / 0.06);
 }
 
+/*
+ * The app was drawn for a phone and is used on a tablet too. The frame keeps the phone
+ * width below the tablet breakpoint, then widens; every tablet rule is scoped to
+ * min-width 768px so the phone layout is untouched.
+ */
+:root {
+  --shell-max: 448px;
+}
+@media (min-width: 768px) {
+  :root {
+    --shell-max: 896px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --shell-max: 1024px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --shell-max: 1120px;
+  }
+}
+
+/* The centred app frame: phone width, wider on a tablet. */
+.app-shell {
+  max-width: var(--shell-max);
+}
+
+/* A drawer lines up with the frame's edge instead of the window's. */
+@media (min-width: 768px) {
+  .drawer-shell {
+    right: max(0px, calc(50% - var(--shell-max) / 2));
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -226,6 +262,13 @@
   }
   html {
     font-size: 16px;
+  }
+  /* A tablet sits further from his eyes than a phone, and phone-sized type reads as
+     oversized on a wide screen: step the whole scale down a notch at tablet width. */
+  @media (min-width: 768px) {
+    html {
+      font-size: 15px;
+    }
   }
   body {
     font-size: var(--text-base);
