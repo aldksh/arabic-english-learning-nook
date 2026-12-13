@@ -16,7 +16,7 @@ const voice = (lang: string, name = lang) =>
   ({ lang, name, default: false, localService: true, voiceURI: name }) as SpeechSynthesisVoice;
 
 /** A stand-in for the phone's speech engine: it speaks one utterance at a time, when told to. */
-class FakeSpeech {
+class FakeSpeech extends EventTarget {
   static spoken: { text: string; lang: string; voice: string; rate: number }[] = [];
   current: SpeechSynthesisUtterance | null = null;
   cancelled = 0;
@@ -35,6 +35,12 @@ class FakeSpeech {
   }
   getVoices() {
     return voices;
+  }
+  override addEventListener(type: string, fn: EventListener) {
+    return super.addEventListener(type, fn);
+  }
+  override removeEventListener(type: string, fn: EventListener) {
+    return super.removeEventListener(type, fn);
   }
   /** The utterance reached its end. */
   finish() {
@@ -164,5 +170,20 @@ describe("the lecture read on the phone", () => {
     deviceSetRate(2);
     expect(deviceStore.get().rate).toBe(2);
     expect(window.localStorage.getItem("doctor.deviceRate")).toBe("2");
+  });
+});
+
+describe("a browser that fills its voice list late", () => {
+  it("waits for the voices instead of saying there are none", async () => {
+    const { waitForVoices } = await import("@/lib/device-voice");
+    const all = voices;
+    voices = [];
+    const pending = waitForVoices(500);
+    setTimeout(() => {
+      voices = all;
+      (speech as unknown as EventTarget).dispatchEvent?.(new Event("voiceschanged"));
+    }, 20);
+    const picked = await pending;
+    expect(picked.arabic?.name).toBe("Egyptian");
   });
 });
