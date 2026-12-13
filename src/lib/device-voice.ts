@@ -211,3 +211,23 @@ async function run(from: number): Promise<void> {
 export function deviceHasArabic() {
   return Boolean(deviceVoices().arabic);
 }
+
+/**
+ * Chrome fills its voice list a moment after the page loads, and an empty list at that moment
+ * does not mean the phone has no voices. This waits for it, then answers with what is there.
+ */
+export function waitForVoices(timeoutMs = 1500): Promise<DeviceVoices> {
+  const first = deviceVoices();
+  if (first.all.length || !deviceSupported()) return Promise.resolve(first);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.speechSynthesis.removeEventListener?.("voiceschanged", finish);
+      resolve(deviceVoices());
+    };
+    window.speechSynthesis.addEventListener?.("voiceschanged", finish);
+    setTimeout(finish, timeoutMs);
+  });
+}
