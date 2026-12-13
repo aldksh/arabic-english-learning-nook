@@ -6,6 +6,7 @@ import {
   audioFileName,
   downloadSpeech,
   pauseTts,
+  quotaWaitText,
   RATES,
   resumeTts,
   setRate,
@@ -24,9 +25,9 @@ import { VoiceFailureDialog } from "./VoiceFailure";
  * when he pauses or comes back to the page.
  */
 export function SpeakButton({ text }: { text: string }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const st = useSyncExternalStore(ttsStore.subscribe, ttsStore.get, () => null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ kind: string; detail?: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const id = useMemo(() => speechId(text), [text]);
 
@@ -40,7 +41,12 @@ export function SpeakButton({ text }: { text: string }) {
   const start = () => {
     // Inside the tap, so the phone allows the audio that arrives a moment later.
     unlockAudio();
-    speakTts(text).catch((e) => setFailure(e instanceof TtsError ? e.kind : "unknown"));
+    speakTts(text).catch((e) =>
+      setFailure({
+        kind: e instanceof TtsError ? e.kind : "unknown",
+        detail: e instanceof TtsError ? quotaWaitText(e.retryAfter, lang) : "",
+      }),
+    );
   };
 
   const onClick = () => {
@@ -66,7 +72,10 @@ export function SpeakButton({ text }: { text: string }) {
       await downloadSpeech(text, audioFileName(t("listen")));
       toast.success(t("ttsDownloadDone"));
     } catch (e) {
-      setFailure(e instanceof TtsError ? e.kind : "unknown");
+      setFailure({
+        kind: e instanceof TtsError ? e.kind : "unknown",
+        detail: e instanceof TtsError ? quotaWaitText(e.retryAfter, lang) : "",
+      });
     } finally {
       setSaving(false);
     }
@@ -129,7 +138,11 @@ export function SpeakButton({ text }: { text: string }) {
           </>
         )}
       </span>
-      <VoiceFailureDialog kind={failure} onClose={() => setFailure(null)} />
+      <VoiceFailureDialog
+        kind={failure?.kind ?? null}
+        detail={failure?.detail}
+        onClose={() => setFailure(null)}
+      />
     </>
   );
 }
