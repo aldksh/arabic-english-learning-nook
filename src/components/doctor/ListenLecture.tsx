@@ -3,6 +3,19 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { VoiceFailureDialog } from "@/components/doctor/VoiceFailure";
+import {
+  DEVICE_RATES,
+  devicePause,
+  deviceResume,
+  deviceScript,
+  deviceSetRate,
+  deviceStart,
+  deviceStore,
+  deviceStop,
+  deviceSupported,
+  deviceVoices,
+  type DeviceSentence,
+} from "@/lib/device-voice";
 import { GeminiError } from "@/lib/gemini";
 import { useI18n } from "@/lib/i18n";
 import { cachedLecture, lectureScript } from "@/lib/lecture";
@@ -24,18 +37,14 @@ import {
 import type { StudyDoc } from "@/lib/types";
 
 /**
- * One tap: the lecture becomes a spoken walkthrough in Egyptian Arabic, played with the
- * Gemini voice. The script is written once per file and the audio is cached, so a second
- * listen needs no connection.
+ * The lecture, read out loud on the phone itself by default: the browser's own voice, no Gemini
+ * key, no quota and no connection, sentence by sentence with the sentence shown while it is read.
  *
- * The button holds the voice where it is: tapping it again carries on from the same word
- * instead of starting the lecture over. The square button next to it goes back to the start.
- *
- * Under it sit the reading speed, which goes up to 3×, and a download button that puts the
- * whole recording on the phone as one audio file.
+ * The Gemini voice is the second choice in the same card, for the richer read and the download.
  */
 export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const { t, lang } = useI18n();
+  const [mode, setMode] = useState<"device" | "gemini">("device");
   const [making, setMaking] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -43,10 +52,15 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<{ kind: string; detail?: string } | null>(null);
   const [downloading, setDownloading] = useState<{ at: number; of: number } | null>(null);
+  const [sentences, setSentences] = useState<DeviceSentence[]>([]);
+  const [deviceProblem, setDeviceProblem] = useState<string | null>(null);
   const run = useRef(0);
   const alive = useRef(true);
-  const store = useSyncExternalStore(ttsStore.subscribe, ttsStore.get, () => null);
-  const rate = store?.rate ?? 1;
+  const gem = useSyncExternalStore(ttsStore.subscribe, ttsStore.get, () => null);
+  const dev = useSyncExternalStore(deviceStore.subscribe, deviceStore.get, () => null);
+  const geminiRate = gem?.rate ?? 1;
+  const deviceRate = dev?.rate ?? 1;
+  const deviceVoice = deviceVoices();
 
   useEffect(() => {
     alive.current = true;
@@ -54,7 +68,6 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     void cachedLecture(doc).then((script) => {
       if (!live) return;
       setSaved(Boolean(script));
-      // Still reading when he came back to the page: show that, not "Listen".
       const st = ttsStore.get();
       if (script && st.id === speechId(script)) {
         setPlaying(st.status === "playing");
@@ -66,11 +79,11 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
       live = false;
       alive.current = false;
       run.current += 1;
-      // The voice is not stopped here on purpose: leaving the page must not silence it.
+      // Neither voice is stopped here on purpose: leaving the page must not silence it.
     };
   }, [doc]);
 
-  // When the voice finishes (or another one takes over), this card goes back to rest.
+  // When the Gemini voice finishes (or another one takes over), this card goes back to rest.
   useEffect(
     () =>
       ttsStore.subscribe(() => {
@@ -86,14 +99,14 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const stop = () => {
     run.current += 1;
     stopTts();
+    deviceStop();
     setPlaying(false);
     setPaused(false);
     setMaking(false);
     setProgress(null);
   };
 
-  const start = async () => {
-    // Inside the tap, so the phone allows the audio that arrives a moment later.
+  const startGemini = async () => {
     unlockAudio();
     const id = run.current + 1;
     run.current = id;
@@ -131,17 +144,46 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     }
   };
 
+  /** The phone's own voice: instant, free, and it works with no key and no internet. */
+  const startDevice = async () => {
+    setDeviceProblem(null);
+    const text = (doc.text || "").trim();
+    const parts = deviceScript(text);
+    if (!parts.length) {
+      setDeviceProblem(t("listenDeviceNoText"));
+      return;
+    }
+    if (!deviceVoices().arabic) {
+      setDeviceProblem(t("voiceHintMissing"));
+      return;
+    }
+    setSentences(parts);
+    try {
+      await deviceStart(parts);
+    } catch {
+      setDeviceProblem(t("voiceHintMissing"));
+    }
+  };
+
   const pause = () => {
+    if (mode === "device") {
+      devicePause();
+      return;
+    }
     pauseTts();
     setPaused(true);
   };
 
   const resume = () => {
+    if (mode === "device") {
+      deviceResume();
+      return;
+    }
     resumeTts();
     setPaused(false);
   };
 
-  /** The whole walkthrough as one file, ready to keep or send to someone. */
+  /** The whole walkthrough as one Gemini file, ready to keep or send to someone. */
   const download = async () => {
     if (downloading) return;
     setDownloading({ at: 0, of: 0 });
@@ -161,31 +203,71 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     }
   };
 
-  const nextRate = () =>
-    setRate(RATES[(RATES.indexOf(rate as (typeof RATES)[number]) + 1) % RATES.length]!);
+  const nextGeminiRate = () =>
+    setRate(RATES[(RATES.indexOf(geminiRate as (typeof RATES)[number]) + 1) % RATES.length]!);
+  const nextDeviceRate = () =>
+    deviceSetRate(
+      DEVICE_RATES[
+        (DEVICE_RATES.indexOf(deviceRate as (typeof DEVICE_RATES)[number]) + 1) %
+          DEVICE_RATES.length
+      ]!,
+    );
+
   const downloadLabel = downloading
     ? downloading.of
       ? `${t("ttsDownloading")} ${downloading.at}/${downloading.of}`
       : t("ttsDownloading")
     : t("ttsDownload");
 
+  const deviceBusy = dev?.status === "speaking";
+  const devicePaused = dev?.status === "paused";
+  const current = sentences[dev?.index ?? 0];
+
   const where = progress ? ` · ${progress.at}/${progress.of}` : "";
-  const state = making
-    ? t("listenMaking")
-    : paused
-      ? `${t("listenPaused")}${where}`
-      : playing
-        ? `${t("listenPlaying")}${where}`
-        : saved
-          ? t("listenReady")
-          : t("listenSub");
-  const label = making
-    ? "stopReading"
-    : paused
-      ? "listenResume"
-      : playing
+  const state =
+    mode === "device"
+      ? deviceBusy
+        ? t("listenDeviceReading")
+        : devicePaused
+          ? t("listenPaused")
+          : t("listenDeviceReady")
+      : making
+        ? t("listenMaking")
+        : paused
+          ? `${t("listenPaused")}${where}`
+          : playing
+            ? `${t("listenPlaying")}${where}`
+            : saved
+              ? t("listenReady")
+              : t("listenSub");
+
+  const label =
+    mode === "device"
+      ? deviceBusy
         ? "listenPause"
-        : "listenPlay";
+        : devicePaused
+          ? "listenResume"
+          : "listenPlay"
+      : making
+        ? "stopReading"
+        : paused
+          ? "listenResume"
+          : playing
+            ? "listenPause"
+            : "listenPlay";
+
+  const onMain = () => {
+    if (mode === "device") {
+      if (deviceBusy) pause();
+      else if (devicePaused) resume();
+      else void startDevice();
+      return;
+    }
+    if (making) stop();
+    else if (paused) resume();
+    else if (playing) pause();
+    else void startGemini();
+  };
 
   return (
     <>
@@ -197,35 +279,8 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
           <div className="min-w-0 flex-1">
             <p className="font-extrabold">{t("listenTitle")}</p>
             <p className="text-xs font-semibold leading-relaxed text-muted-foreground">{state}</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => void download()}
-                disabled={!!downloading}
-                aria-label={downloadLabel}
-                title={downloadLabel}
-                className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] font-bold text-secondary-foreground disabled:opacity-70"
-              >
-                {downloading ? (
-                  <Loader2 className="size-3 animate-spin" />
-                ) : (
-                  <Download className="size-3" />
-                )}
-                {downloadLabel}
-              </button>
-              <button
-                type="button"
-                onClick={nextRate}
-                aria-label={t("speedLabel")}
-                title={t("speedLabel")}
-                className="inline-flex items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[0.7rem] font-bold text-secondary-foreground"
-              >
-                <Gauge className="size-3" />
-                {rate}×
-              </button>
-            </div>
           </div>
-          {playing || paused ? (
+          {(mode === "device" ? deviceBusy || devicePaused : playing || paused) ? (
             <Button
               type="button"
               variant="soft"
@@ -240,17 +295,15 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
           ) : null}
           <Button
             type="button"
-            variant={playing || making ? "soft" : "glow"}
+            variant={(mode === "device" ? deviceBusy : playing || making) ? "soft" : "glow"}
             size="pill"
             className="shrink-0"
-            onClick={() => (making ? stop() : paused ? resume() : playing ? pause() : void start())}
+            onClick={onMain}
             aria-label={t(label)}
           >
-            {making ? (
+            {mode === "gemini" && making ? (
               <Loader2 className="animate-spin" />
-            ) : paused ? (
-              <Play />
-            ) : playing ? (
+            ) : (mode === "device" ? deviceBusy : playing) ? (
               <Pause />
             ) : (
               <Play />
@@ -258,6 +311,79 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
             {t(label)}
           </Button>
         </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="flex rounded-full bg-secondary p-0.5">
+            {(["device", "gemini"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  if (m === mode) return;
+                  stop();
+                  setMode(m);
+                }}
+                className={`rounded-full px-2 py-0.5 text-[0.7rem] font-bold ${
+                  mode === m ? "bg-card text-foreground shadow-card" : "text-secondary-foreground"
+                }`}
+              >
+                {t(m === "device" ? "listenModeDevice" : "listenModeGemini")}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={mode === "device" ? nextDeviceRate : nextGeminiRate}
+            aria-label={t("speedLabel")}
+            title={t("speedLabel")}
+            className="inline-flex items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[0.7rem] font-bold text-secondary-foreground"
+          >
+            <Gauge className="size-3" />
+            {mode === "device" ? deviceRate : geminiRate}×
+          </button>
+          <button
+            type="button"
+            onClick={() => void download()}
+            disabled={!!downloading}
+            aria-label={downloadLabel}
+            title={downloadLabel}
+            className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[0.7rem] font-bold text-secondary-foreground disabled:opacity-70"
+          >
+            {downloading ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Download className="size-3" />
+            )}
+            {downloadLabel}
+          </button>
+        </div>
+
+        {mode === "device" && (deviceBusy || devicePaused) && current ? (
+          <div className="mt-2 rounded-2xl bg-secondary p-2.5">
+            <p className="mb-1 text-[0.65rem] font-bold text-muted-foreground">
+              {t("listenDeviceNow")} · {(dev?.index ?? 0) + 1}/{dev?.total ?? sentences.length}
+            </p>
+            <p
+              dir="auto"
+              className="rounded-xl bg-card px-2 py-1.5 text-sm font-semibold leading-relaxed text-foreground"
+            >
+              {current.text}
+            </p>
+          </div>
+        ) : null}
+
+        {mode === "device" && deviceProblem ? (
+          <p className="mt-2 rounded-2xl bg-secondary p-2.5 text-xs font-semibold leading-relaxed text-muted-foreground">
+            {deviceProblem}
+          </p>
+        ) : null}
+
+        {mode === "device" ? (
+          <p className="mt-2 text-[0.65rem] font-semibold leading-relaxed text-muted-foreground">
+            {t("listenDeviceHint")}
+            {deviceSupported() && deviceVoice.arabic ? ` · ${deviceVoice.arabic.name}` : ""}
+          </p>
+        ) : null}
       </div>
       <VoiceFailureDialog
         kind={failure?.kind ?? null}
