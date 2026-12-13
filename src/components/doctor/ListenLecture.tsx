@@ -17,6 +17,7 @@ import {
   waitForVoices,
   type DeviceSentence,
 } from "@/lib/device-voice";
+import { cachedExplain, explainPairs, pairsSpeech, pairsText, type Pair } from "@/lib/bilingual";
 import { GeminiError } from "@/lib/gemini";
 import { useI18n } from "@/lib/i18n";
 import { cachedLecture, lectureScript } from "@/lib/lecture";
@@ -55,6 +56,8 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const [downloading, setDownloading] = useState<{ at: number; of: number } | null>(null);
   const [sentences, setSentences] = useState<DeviceSentence[]>([]);
   const [deviceProblem, setDeviceProblem] = useState<string | null>(null);
+  const [pairs, setPairs] = useState<Pair[] | null>(null);
+  const [explaining, setExplaining] = useState(false);
   const run = useRef(0);
   const alive = useRef(true);
   const gem = useSyncExternalStore(ttsStore.subscribe, ttsStore.get, () => null);
@@ -75,6 +78,9 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
   useEffect(() => {
     alive.current = true;
     let live = true;
+    void cachedExplain(doc).then((saved) => {
+      if (live && saved?.length) setPairs(saved);
+    });
     void cachedLecture(doc).then((script) => {
       if (!live) return;
       setSaved(Boolean(script));
@@ -124,7 +130,7 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     setPlaying(false);
     setPaused(false);
     try {
-      const script = await lectureScript(doc);
+      const script = pairs ? pairsText(pairs) : await lectureScript(doc);
       if (run.current !== id || !alive.current) return;
       setSaved(true);
       await speakTts(script, {
@@ -157,8 +163,7 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
   /** The phone's own voice: instant, free, and it works with no key and no internet. */
   const startDevice = async () => {
     setDeviceProblem(null);
-    const text = (doc.text || "").trim();
-    const parts = deviceScript(text);
+    const parts = pairs?.length ? pairsSpeech(pairs) : deviceScript((doc.text || "").trim());
     if (!parts.length) {
       setDeviceProblem(t("listenDeviceNoText"));
       return;
@@ -199,7 +204,7 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
     if (downloading) return;
     setDownloading({ at: 0, of: 0 });
     try {
-      const script = await lectureScript(doc);
+      const script = pairs?.length ? pairsText(pairs) : await lectureScript(doc);
       setSaved(true);
       await downloadSpeech(script, audioFileName(doc.name), (at, of) => {
         if (alive.current) setDownloading({ at, of });
@@ -211,6 +216,31 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
       setFailure({ kind, detail: e instanceof TtsError ? quotaWaitText(e.retryAfter, lang) : "" });
     } finally {
       if (alive.current) setDownloading(null);
+    }
+  };
+
+  /** «اشرح»: the whole lecture as Arabic and English pairs, then read out loud. */
+  const explain = async () => {
+    if (explaining) return;
+    setExplaining(true);
+    setDeviceProblem(null);
+    try {
+      const made = pairs ?? (await explainPairs(doc));
+      setPairs(made);
+      if (mode === "device") {
+        stop();
+        const voices = await waitForVoices();
+        if (!voices.arabic) {
+          setDeviceProblem(t("voiceHintMissing"));
+          return;
+        }
+        await deviceStart(pairsSpeech(made));
+      }
+    } catch (e) {
+      const kind = e instanceof TtsError || e instanceof GeminiError ? e.kind : "unknown";
+      setFailure({ kind, detail: e instanceof TtsError ? quotaWaitText(e.retryAfter, lang) : "" });
+    } finally {
+      setExplaining(false);
     }
   };
 
@@ -324,6 +354,16 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void explain()}
+            disabled={explaining}
+            className="inline-flex items-center gap-1 rounded-full bg-gradient-gold px-2.5 py-1 text-[0.7rem] font-extrabold text-gold-foreground shadow-gold disabled:opacity-70"
+          >
+            {explaining ? <Loader2 className="size-3 animate-spin" /> : null}
+            {t("explainShortcut")}
+            <span className="rounded-full bg-black/10 px-1 text-[0.6rem] font-bold">AR · EN</span>
+          </button>
           <div className="flex rounded-full bg-secondary p-0.5">
             {(["device", "gemini"] as const).map((m) => (
               <button
@@ -369,7 +409,34 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
           </button>
         </div>
 
-        {mode === "device" && (deviceBusy || devicePaused) && current ? (
+        {pairs?.length ? (
+          <div className="mt-2 max-h-64 overflow-auto rounded-2xl bg-secondary p-2">
+            {pairs.map((pair, i) => {
+              const live = dev?.status !== "idle" && dev?.index === i;
+              return (
+                <div
+                  key={i}
+                  className={`mb-1.5 rounded-xl px-2 py-1.5 ${live ? "bg-card shadow-card" : ""}`}
+                >
+                  <p
+                    dir="rtl"
+                    className={`text-sm leading-relaxed ${live ? "font-extrabold" : "font-semibold"}`}
+                  >
+                    {pair.ar}
+                  </p>
+                  <p
+                    dir="ltr"
+                    className="text-xs font-semibold leading-relaxed text-muted-foreground"
+                  >
+                    {pair.en}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {mode === "device" && !pairs?.length && (deviceBusy || devicePaused) && current ? (
           <div className="mt-2 rounded-2xl bg-secondary p-2.5">
             <p className="mb-1 text-[0.65rem] font-bold text-muted-foreground">
               {t("listenDeviceNow")} · {(dev?.index ?? 0) + 1}/{dev?.total ?? sentences.length}
