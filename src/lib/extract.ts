@@ -4,7 +4,7 @@ import { docxXmlToText, isChromatic, markPdfPage, slideXmlToText, type Box, type
 import { ocr } from "./gemini";
 import type { DocKind } from "./types";
 
-export const MAX_BYTES = 20 * 1024 * 1024;
+export const MAX_BYTES = 50 * 1024 * 1024;
 export const ACCEPT =
   ".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.xls,.csv,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,image/*";
 
