@@ -35,7 +35,8 @@ export const en = {
   recordResume: "Resume",
   recording: "Recording",
   recordParts: "parts",
-  recordOffline: "Recording needs no internet. Keep the app open and the screen on; a long lecture is saved in five-minute parts.",
+  recordOffline:
+    "Recording needs no internet. Keep the app open and the screen on; a long lecture is saved in five-minute parts.",
   recordSaved: "Saved",
   recordFailed: "The recording stopped unexpectedly.",
   recordPermission: "Allow the microphone so the lecture can be recorded.",
@@ -98,7 +99,8 @@ export const en = {
   reviewStart: "Start the review",
   resumeAt: "You stopped {n}% of the way down",
   uploadTitle: "Upload a file to study",
-  uploadHint: "PDF, Word (.doc/.docx), PowerPoint (.ppt/.pptx), Excel (.xlsx/.xls/.csv), TXT/MD or image (up to 50 MB)",
+  uploadHint:
+    "PDF, Word (.doc/.docx), PowerPoint (.ppt/.pptx), Excel (.xlsx/.xls/.csv), TXT/MD or image (up to 50 MB)",
   chooseFile: "Choose file",
   addFile: "Add a file",
   open: "Open",
@@ -149,18 +151,21 @@ export const en = {
   print: "Print",
   saveNote: "Save as note",
   noteSaved: "Saved to notes",
-  noNotes: "No notes yet. Type the doctor's notes above, or tap the bookmark under an explanation to save it here.",
+  noNotes:
+    "No notes yet. Type the doctor's notes above, or tap the bookmark under an explanation to save it here.",
   notePlaceholder: "Write the doctor's notes here...",
   listen: "Listen",
   stopReading: "Stop",
-  voiceMissingAr: "Reading aloud did not start on this device. Try again; if it keeps happening, check that the phone is not on silent and that text-to-speech is turned on.",
+  voiceMissingAr:
+    "Reading aloud did not start on this device. Try again; if it keeps happening, check that the phone is not on silent and that text-to-speech is turned on.",
   voiceUnsupported: "This browser cannot read text aloud.",
   voiceHintTitle: "Reading aloud is not working",
   voiceHintMissing:
     "This phone has no Arabic voice installed, so it cannot read Arabic out loud. On Android: open the phone's Settings, then Text-to-speech, then install Arabic as an offline voice. Then come back and try again. Reading aloud works without internet once the voice is on the phone.",
   voiceHintOk: "Got it",
   ttsFailTitle: "The Gemini voice is not working",
-  ttsNoKey: "Reading aloud now uses the Gemini voice, and it needs your Gemini key. Add the key in Settings, then try again.",
+  ttsNoKey:
+    "Reading aloud now uses the Gemini voice, and it needs your Gemini key. Add the key in Settings, then try again.",
   ttsOffline:
     "The Gemini voice is made online, so reading aloud needs a connection. Anything you have already heard plays again with no internet.",
   ttsPlayback: "The audio would not play on this device. Try again.",
@@ -172,10 +177,14 @@ export const en = {
   speedLabel: "Reading speed",
   voiceRowTitle: "Reading voice",
   voiceRowSub:
-    "The Gemini voice (Kore), the same one you liked. It needs a connection the first time; an answer you already heard plays with no internet.",
+    "The Gemini voice (Kore) for the Arabic, and a British English voice for the English terms, so the pronunciation is the British one. It needs a connection the first time; an answer you already heard plays with no internet.",
   voiceSample: "Hear a sample",
+  ttsDownload: "Download",
+  ttsDownloading: "Preparing",
+  ttsDownloadDone: "The recording is in your downloads",
   listenTitle: "Listen to the lecture",
-  listenSub: "A spoken walkthrough in Egyptian Arabic, with the English terms kept and the slide or page number said as it goes.",
+  listenSub:
+    "A spoken walkthrough in Egyptian Arabic, with the English terms kept and the slide or page number said as it goes.",
   listenPlay: "Listen",
   listenMaking: "Writing the walkthrough…",
   listenPlaying: "Playing",
@@ -198,7 +207,7 @@ export const en = {
   maskReveal: "Reveal",
   maskHide: "Hide",
   voiceSampleText:
-    "المحاضرة دي بتتكلم عن الغشاء الخلوي ووظيفته في تنظيم دخول وخروج المواد من الخلية.",
+    "المحاضرة دي بتتكلم عن الغشاء الخلوي، والـ cell membrane هو اللي ينظم دخول وخروج المواد من الخلية.",
   addNote: "Add note",
   editNote: "Edit note",
   saveChanges: "Save changes",
@@ -218,9 +227,11 @@ export const en = {
   promptSummary: "Summarize this file clearly, with the key points as a bulleted list.",
   promptExamEve:
     "Give me an exam-eve summary of this file: the key points only, every definition in the file, the comparisons and differences that usually get asked about, the numbers and classifications, and a short list of the questions most likely to come up. Keep it short and scannable, in Egyptian colloquial Arabic, with the scientific and medical terms in English exactly as they appear in the file.",
-  promptSimplify: "Explain the content of this file in very simple words, as if I'm a beginner. Write it in Egyptian colloquial Arabic, keeping the scientific and medical terms in English as they appear in the file.",
+  promptSimplify:
+    "Explain the content of this file in very simple words, as if I'm a beginner. Write it in Egyptian colloquial Arabic, keeping the scientific and medical terms in English as they appear in the file.",
   promptExamples: "Give me clear, practical examples that illustrate the main ideas of this file.",
-  promptDetailed: "Explain every part and every line of this file thoroughly, piece by piece, leaving nothing out. Write the explanation in Egyptian colloquial Arabic, but keep the scientific and medical terms in English exactly as they appear in the file.",
+  promptDetailed:
+    "Explain every part and every line of this file thoroughly, piece by piece, leaving nothing out. Write the explanation in Egyptian colloquial Arabic, but keep the scientific and medical terms in English exactly as they appear in the file.",
   promptQuiz:
     "Quiz me with 5 questions based on this file. Wait for my answers before revealing the correct ones.",
   promptKeyPoints: "List the key points of this file.",
@@ -256,7 +267,8 @@ export const en = {
   startQuiz: "Start",
   deleteSetConfirm: "Delete this question set?",
   deleteSetTitle: "Delete this saved set?",
-  deleteSetBody: "Its questions, your attempts and the mistakes it saved will go with it. This cannot be undone.",
+  deleteSetBody:
+    "Its questions, your attempts and the mistakes it saved will go with it. This cannot be undone.",
   deleteSetDone: "Set deleted",
 
   editQuestions: "Edit questions",
@@ -330,7 +342,8 @@ export const en = {
   saveToLibrary: "Save to library",
   savedToLibrary: "Saved to library",
   deleteSimilar: "Clear questions",
-  deleteSimilarConfirm: "Clear these generated questions? Copies saved in the Library will be kept.",
+  deleteSimilarConfirm:
+    "Clear these generated questions? Copies saved in the Library will be kept.",
   answer: "Answer",
 
   planTitle: "Study Plan",
@@ -365,7 +378,8 @@ export const en = {
   keyDeleteConfirm: "Delete the saved Gemini key? AI features will stop until you add a new one.",
   keySaved: "Key saved. Run a connection test to confirm it works.",
   keyDeleted: "Key deleted.",
-  keyInvalidFormat: "This is too short to be a Gemini key. Copy the whole key from Google AI Studio (it usually starts with AIza).",
+  keyInvalidFormat:
+    "This is too short to be a Gemini key. Copy the whole key from Google AI Studio (it usually starts with AIza).",
   lastTest: "Last test",
   testOk: "Connection works",
   testFailed: "Connection failed",
@@ -406,22 +420,28 @@ export const en = {
     "This key's Google project has the Gemini API turned off.\nEasiest fix: create a new key in Google AI Studio (aistudio.google.com/apikey) — it's turned on automatically.\nOr enable the “Generative Language API” for that project in Google Cloud Console.",
   fix_quota:
     "Free keys have a limit per minute and per day. Wait one minute and check again.\nIf it keeps happening, create a key in a new project in Google AI Studio.",
-  fix_billing: "Open Google AI Studio → Billing and fix the payment problem.\nOr create a new key in a project without billing (free tier).",
+  fix_billing:
+    "Open Google AI Studio → Billing and fix the payment problem.\nOr create a new key in a project without billing (free tier).",
   fix_location:
     "The Gemini API isn't available from your current location.\nTurn off any VPN or proxy and check again, or try another network.",
   fix_network:
     "Check that you're connected to the internet.\nTurn off VPN, ad-blockers or firewalls that may block generativelanguage.googleapis.com.\nThen check again.",
-  fix_no_models: "This key can't use any Gemini text model.\nCreate a new key in Google AI Studio and paste it here.",
-  fix_unknown: "Wait a moment and check again.\nIf it still fails, create a new key in Google AI Studio and paste it here.",
+  fix_no_models:
+    "This key can't use any Gemini text model.\nCreate a new key in Google AI Studio and paste it here.",
+  fix_unknown:
+    "Wait a moment and check again.\nIf it still fails, create a new key in Google AI Studio and paste it here.",
   err_api_disabled: "The Gemini API is turned off for this key's Google project.",
   err_location: "The Gemini API isn't available from your current location.",
   err_missing_key: "Gemini isn't set up yet. Add your Gemini API key in Settings to connect.",
   err_invalid_key:
     "Gemini rejected the API key. Check the key in Settings and make sure it has access to the Gemini API.",
-  err_billing: "Gemini reported a billing problem. Please check billing for your Google AI account.",
-  err_quota: "Gemini usage limit reached on all available models. Please wait a minute and try again.",
+  err_billing:
+    "Gemini reported a billing problem. Please check billing for your Google AI account.",
+  err_quota:
+    "Gemini usage limit reached on all available models. Please wait a minute and try again.",
   err_unavailable: "Gemini is temporarily unavailable. Please try again in a moment.",
-  err_network: "The AI explanation needs a connection. Everything else in the app works offline, so your files, slides and notes are still here. Try again when you are back online.",
+  err_network:
+    "The AI explanation needs a connection. Everything else in the app works offline, so your files, slides and notes are still here. Try again when you are back online.",
   err_bad_request: "Gemini couldn't process this request.",
   err_safety: "Gemini declined to answer this request.",
   err_no_models: "No suitable Gemini model is available for this API key.",
@@ -431,7 +451,8 @@ export const en = {
   err_legacy_office:
     "Old .doc/.ppt formats aren't supported. Please save the file as .docx or .pptx and upload again.",
   err_too_large: "This file is larger than 50 MB.",
-  err_empty: "No readable text was found in this file. If it is an old .doc or .ppt, try opening it in Office and saving it again.",
+  err_empty:
+    "No readable text was found in this file. If it is an old .doc or .ppt, try opening it in Office and saving it again.",
   err_read: "This file couldn't be read. It may be damaged or password-protected.",
   err_parse: "Gemini's answer couldn't be read. Please try again.",
   err_unknown: "Something went wrong. Please try again.",
@@ -442,7 +463,8 @@ export const en = {
   genFlashcards: "Generate flashcards",
   generatingFlashcards: "Making flashcards from your file…",
   flashMade: "{n} flashcards ready",
-  noDecks: "No flashcard decks yet. Pick a file above, or open a file's menu in your Library and tap “Generate flashcards”.",
+  noDecks:
+    "No flashcard decks yet. Pick a file above, or open a file's menu in your Library and tap “Generate flashcards”.",
   flashFromFile: "Make a deck from a file",
   cardsCount: "cards",
   dueToday: "due today",
@@ -463,7 +485,8 @@ export const en = {
   cardsLeft: "{n} left",
   backToDecks: "All decks",
   deckNotFound: "Deck not found",
-  scheduleNote: "“Review again” brings a card back in a few minutes. “I knew it” moves it 1, then 3, then 7 days ahead.",
+  scheduleNote:
+    "“Review again” brings a card back in a few minutes. “I knew it” moves it 1, then 3, then 7 days ahead.",
   progressDue: "Cards due today",
   latestExam: "Latest exam",
   noExamYet: "No exam yet",
@@ -518,7 +541,8 @@ export const en = {
   askScope: "Search in",
   allFiles: "All files",
   askFilesPlaceholder: "Ask a question about your files…",
-  askEmpty: "Ask anything. I'll answer only from the files in your Library and show the file and page where I found it.",
+  askEmpty:
+    "Ask anything. I'll answer only from the files in your Library and show the file and page where I found it.",
   askNoFiles: "Add files to your Library first.",
   searchingFiles: "Searching your files…",
   notInFiles: "Not found in your files",
@@ -542,7 +566,8 @@ export const en = {
   partL: "Part",
   installApp: "Install app",
   installTitle: "The Doctor on your device",
-  installAndroid: "Open this site in Chrome, then choose Install app or Add to Home screen from the browser menu.",
+  installAndroid:
+    "Open this site in Chrome, then choose Install app or Add to Home screen from the browser menu.",
   installIos: "Open this site in Safari, tap Share, then Add to Home Screen and Open as Web App.",
   installStandalone: "App installed",
   flashFlip: "Flip card",
@@ -550,7 +575,8 @@ export const en = {
   provisionalScore: "Provisional score — some answers still need marking",
   reviewAnswers: "Review answers",
   backupTitle: "Backup & restore",
-  backupSub: "One file holds every file you uploaded, with its original bytes, plus all notes, subjects and settings. Send it to yourself on WhatsApp or Drive, and put it back on any phone.",
+  backupSub:
+    "One file holds every file you uploaded, with its original bytes, plus all notes, subjects and settings. Send it to yourself on WhatsApp or Drive, and put it back on any phone.",
   backupNow: "Back up now",
   backupBusy: "Building the backup…",
   backupShared: "Your backup is ready",
@@ -565,7 +591,8 @@ export const en = {
   restoreSummary: "{files} files, {notes} notes, {subjects} subjects",
   restoreOnDevice: "On this phone right now: {files} files.",
   restoreMergeHint: "adds what is in the file and keeps what is already here.",
-  restoreReplaceHint: "wipes what is on this phone and puts the backup in its place. This cannot be undone.",
+  restoreReplaceHint:
+    "wipes what is on this phone and puts the backup in its place. This cannot be undone.",
   restoreMerge: "Merge",
   restoreReplace: "Replace",
   restoreCancel: "Cancel",
@@ -577,7 +604,8 @@ export const en = {
   backupTooNew: "This backup comes from a newer version of the app",
   backupBroken: "This backup is missing part of its data",
   driveTitle: "Google Drive copy",
-  driveSub: "Each person picks their own Google account, and the backup goes into a folder called The Doctor Backups in that Drive. The app can only see files it created itself.",
+  driveSub:
+    "Each person picks their own Google account, and the backup goes into a folder called The Doctor Backups in that Drive. The app can only see files it created itself.",
   driveConnect: "Link my Drive",
   driveConnected: "Drive linked and the first backup is uploaded",
   driveDisconnected: "Drive unlinked",
@@ -592,7 +620,8 @@ export const en = {
   driveListTitle: "Backups in your Drive",
   driveEmpty: "No backups in your Drive yet.",
   driveKeepNote: "The newest 7 are kept and the older ones are removed.",
-  driveNeedsTap: "Google's permission expired, so the automatic copy paused. Tap Back up to Drive once and confirm.",
+  driveNeedsTap:
+    "Google's permission expired, so the automatic copy paused. Tap Back up to Drive once and confirm.",
   driveWorking: "Working…",
   driveErrAuth: "Google's permission needs renewing. Tap the button once more.",
   driveErrDenied: "The Google permission was cancelled.",
@@ -652,7 +681,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   recordResume: "كمّل",
   recording: "بيتسجل",
   recordParts: "أجزاء",
-  recordOffline: "التسجيل مش محتاج نت. سيب التطبيق مفتوح والشاشة منوّرة، والمحاضرة الطويلة بتتحفظ أجزاء كل خمس دقايق.",
+  recordOffline:
+    "التسجيل مش محتاج نت. سيب التطبيق مفتوح والشاشة منوّرة، والمحاضرة الطويلة بتتحفظ أجزاء كل خمس دقايق.",
   recordSaved: "اتحفظ",
   recordFailed: "التسجيل وقف فجأة.",
   recordPermission: "اسمح للميكروفون عشان نقدر نسجّل المحاضرة.",
@@ -711,7 +741,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   reviewStart: "ابدأ المراجعة",
   resumeAt: "وقفت عند {n}% من الشرح",
   uploadTitle: "ارفع ملفًا للمذاكرة",
-  uploadHint: "PDF أو Word (doc/docx) أو PowerPoint (ppt/pptx) أو Excel (xlsx/xls/csv) أو TXT/MD أو صورة (حتى 50 ميغابايت)",
+  uploadHint:
+    "PDF أو Word (doc/docx) أو PowerPoint (ppt/pptx) أو Excel (xlsx/xls/csv) أو TXT/MD أو صورة (حتى 50 ميغابايت)",
   chooseFile: "اختر ملفًا",
   addFile: "إضافة ملف",
   open: "فتح",
@@ -762,11 +793,13 @@ export const ar: Partial<Record<DictKey, string>> = {
   print: "طباعة",
   saveNote: "حفظ كملاحظة",
   noteSaved: "تم الحفظ في الملاحظات",
-  noNotes: "لا توجد ملاحظات بعد. اكتب ملاحظات الدكتور فوق، أو اضغط علامة الحفظ أسفل أي شرح لحفظه هنا.",
+  noNotes:
+    "لا توجد ملاحظات بعد. اكتب ملاحظات الدكتور فوق، أو اضغط علامة الحفظ أسفل أي شرح لحفظه هنا.",
   notePlaceholder: "اكتب ملاحظات الدكتور هنا...",
   listen: "اسمع الشرح",
   stopReading: "إيقاف",
-  voiceMissingAr: "القراءة الصوتية مبدأتش على الجهاز ده. جرّب تاني، ولو المشكلة استمرت اتأكد إن الموبايل مش على صامت وإن النطق (Text-to-speech) شغال.",
+  voiceMissingAr:
+    "القراءة الصوتية مبدأتش على الجهاز ده. جرّب تاني، ولو المشكلة استمرت اتأكد إن الموبايل مش على صامت وإن النطق (Text-to-speech) شغال.",
   voiceUnsupported: "المتصفح ده مش بيدعم القراءة الصوتية.",
   voiceHintTitle: "القراءة بصوت عالي مش شغالة",
   voiceHintMissing:
@@ -784,10 +817,15 @@ export const ar: Partial<Record<DictKey, string>> = {
   resumeReading: "كمّل",
   speedLabel: "سرعة القراءة",
   voiceRowTitle: "صوت القراءة",
-  voiceRowSub: "صوت Gemini (Kore) اللي عجبك. محتاج نت أول مرة، والإجابة اللي سمعتها بتشتغل من غير نت.",
+  voiceRowSub:
+    "صوت Gemini (Kore) للعربي، وصوت إنجليزي بريطاني للمصطلحات، عشان النطق يبقى بريطاني. محتاج نت أول مرة، والإجابة اللي سمعتها بتشتغل من غير نت.",
   voiceSample: "اسمع عيّنة",
+  ttsDownload: "نزّل التسجيل",
+  ttsDownloading: "بجهّز الملف",
+  ttsDownloadDone: "التسجيل نزل في التنزيلات",
   listenTitle: "اسمع المحاضرة",
-  listenSub: "شرح مسموع بالمصري، المصطلحات بالإنجليزي زي ما هي، وبيقولك السلايد أو الصفحة وهو ماشي.",
+  listenSub:
+    "شرح مسموع بالمصري، المصطلحات بالإنجليزي زي ما هي، وبيقولك السلايد أو الصفحة وهو ماشي.",
   listenPlay: "اسمع",
   listenMaking: "بكتبلك الشرح المسموع…",
   listenPlaying: "بيتشغل",
@@ -810,7 +848,7 @@ export const ar: Partial<Record<DictKey, string>> = {
   maskReveal: "اظهر",
   maskHide: "اخفي",
   voiceSampleText:
-    "المحاضرة دي بتتكلم عن الغشاء الخلوي ووظيفته في تنظيم دخول وخروج المواد من الخلية.",
+    "المحاضرة دي بتتكلم عن الغشاء الخلوي، والـ cell membrane هو اللي ينظم دخول وخروج المواد من الخلية.",
   addNote: "إضافة ملاحظة",
   editNote: "تعديل الملاحظة",
   saveChanges: "حفظ التعديل",
@@ -825,14 +863,18 @@ export const ar: Partial<Record<DictKey, string>> = {
   quickDetailed: "اشرح كل حرف",
   quickQuiz: "اختبرني",
   quickExamEve: "ملخص ليلة الامتحان",
-  promptIntro: "اشرح الملف كاملا جزءا جزءا، الشرح بالعامية المصرية والمصطلحات بالإنجليزي زي ما هي في الملف",
+  promptIntro:
+    "اشرح الملف كاملا جزءا جزءا، الشرح بالعامية المصرية والمصطلحات بالإنجليزي زي ما هي في الملف",
   promptSummary: "لخّص هذا الملف بوضوح، مع النقاط الرئيسية في قائمة.",
   promptExamEve:
     "اعمل لي ملخص ليلة الامتحان للملف ده: النقاط المهمة بس، وكل تعريف في الملف، والمقارنات والفروق اللي بتتسأل عنها، والأرقام والتصنيفات، وفي الآخر قائمة قصيرة بأكتر الأسئلة المتوقعة. خليه قصير وسهل تمسحه بعينك بسرعة، بالعامية المصرية، والمصطلحات العلمية والطبية بالإنجليزي زي ما هي في الملف.",
-  promptSimplify: "اشرح محتوى هذا الملف بكلمات بسيطة جدًا وكأنني مبتدئ، بالعامية المصرية، والمصطلحات العلمية والطبية بالإنجليزي زي ما هي في الملف.",
+  promptSimplify:
+    "اشرح محتوى هذا الملف بكلمات بسيطة جدًا وكأنني مبتدئ، بالعامية المصرية، والمصطلحات العلمية والطبية بالإنجليزي زي ما هي في الملف.",
   promptExamples: "أعطني أمثلة واضحة وعملية توضّح الأفكار الرئيسية في هذا الملف.",
-  promptDetailed: "اشرح كل جزء وكل حرف داخل الملف بالتفصيل، جزءًا جزءًا، من غير ما تسيب حاجة. الشرح يكون بالعامية المصرية، لكن المصطلحات العلمية والطبية تتكتب بالإنجليزي زي ما هي في الملف.",
-  promptQuiz: "اختبرني بخمسة أسئلة مبنية على هذا الملف، وانتظر إجاباتي قبل أن تكشف الإجابات الصحيحة.",
+  promptDetailed:
+    "اشرح كل جزء وكل حرف داخل الملف بالتفصيل، جزءًا جزءًا، من غير ما تسيب حاجة. الشرح يكون بالعامية المصرية، لكن المصطلحات العلمية والطبية تتكتب بالإنجليزي زي ما هي في الملف.",
+  promptQuiz:
+    "اختبرني بخمسة أسئلة مبنية على هذا الملف، وانتظر إجاباتي قبل أن تكشف الإجابات الصحيحة.",
   promptKeyPoints: "اذكر النقاط الرئيسية في هذا الملف.",
   promptExplainTopic: "اشرح الموضوع الرئيسي لهذا الملف بوضوح.",
   deleteExplanation: "مسح المحادثة",
@@ -866,7 +908,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   startQuiz: "ابدأ",
   deleteSetConfirm: "هل تريد حذف مجموعة الأسئلة هذه؟",
   deleteSetTitle: "تحذف مجموعة الأسئلة دي؟",
-  deleteSetBody: "هتتمسح معاها كل أسئلتها ومحاولاتك والأخطاء اللي اتسجلت منها، ومش هينفع ترجعها تاني.",
+  deleteSetBody:
+    "هتتمسح معاها كل أسئلتها ومحاولاتك والأخطاء اللي اتسجلت منها، ومش هينفع ترجعها تاني.",
   deleteSetDone: "اتمسحت المجموعة",
 
   editQuestions: "تعديل الأسئلة",
@@ -972,10 +1015,12 @@ export const ar: Partial<Record<DictKey, string>> = {
   keySave: "حفظ المفتاح",
   keyReplace: "استبدال المفتاح",
   keyDelete: "حذف المفتاح",
-  keyDeleteConfirm: "هل تريد حذف مفتاح Gemini المحفوظ؟ ستتوقف ميزات الذكاء الاصطناعي حتى تضيف مفتاحًا جديدًا.",
+  keyDeleteConfirm:
+    "هل تريد حذف مفتاح Gemini المحفوظ؟ ستتوقف ميزات الذكاء الاصطناعي حتى تضيف مفتاحًا جديدًا.",
   keySaved: "تم حفظ المفتاح. اختبر الاتصال للتأكد من أنه يعمل.",
   keyDeleted: "تم حذف المفتاح.",
-  keyInvalidFormat: "هذا أقصر من أن يكون مفتاح Gemini. انسخ المفتاح كاملًا من Google AI Studio (يبدأ عادةً بـ AIza).",
+  keyInvalidFormat:
+    "هذا أقصر من أن يكون مفتاح Gemini. انسخ المفتاح كاملًا من Google AI Studio (يبدأ عادةً بـ AIza).",
   lastTest: "آخر اختبار",
   testOk: "الاتصال يعمل",
   testFailed: "فشل الاتصال",
@@ -985,7 +1030,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   aboutBody:
     "يحوّل الدكتور ملفات محاضراتك إلى معلّم شخصي صبور: شروحات، وأسئلة تدريبية، وأسئلة امتحان مشابهة، وخطط مراجعة — بالعربية أو الإنجليزية.",
   privacyTitle: "مكتبتك على هذا الجهاز",
-  privacyBody: "لا توجد حسابات. ملفاتك ومحادثاتك ومفتاحك خاصة بهذا المتصفح فقط. مسح بيانات هذا الموقع من المتصفح يحذفها.",
+  privacyBody:
+    "لا توجد حسابات. ملفاتك ومحادثاتك ومفتاحك خاصة بهذا المتصفح فقط. مسح بيانات هذا الموقع من المتصفح يحذفها.",
   version: "الإصدار",
 
   troubleTitle: "حل مشاكل المفتاح",
@@ -1015,28 +1061,37 @@ export const ar: Partial<Record<DictKey, string>> = {
     "خدمة Gemini API متوقفة في مشروع Google الخاص بهذا المفتاح.\nالحل الأسهل: أنشئ مفتاحًا جديدًا من Google AI Studio (aistudio.google.com/apikey) — يتم تفعيله تلقائيًا.\nأو فعّل «Generative Language API» لهذا المشروع من Google Cloud Console.",
   fix_quota:
     "المفاتيح المجانية لها حد في الدقيقة وفي اليوم. انتظر دقيقة ثم افحص مرة أخرى.\nإذا تكرر ذلك، أنشئ مفتاحًا في مشروع جديد من Google AI Studio.",
-  fix_billing: "افتح Google AI Studio ← Billing وأصلح مشكلة الدفع.\nأو أنشئ مفتاحًا جديدًا في مشروع بدون فوترة (الخطة المجانية).",
-  fix_location: "خدمة Gemini API غير متاحة من موقعك الحالي.\nأوقف أي VPN أو بروكسي ثم افحص مرة أخرى، أو جرّب شبكة أخرى.",
+  fix_billing:
+    "افتح Google AI Studio ← Billing وأصلح مشكلة الدفع.\nأو أنشئ مفتاحًا جديدًا في مشروع بدون فوترة (الخطة المجانية).",
+  fix_location:
+    "خدمة Gemini API غير متاحة من موقعك الحالي.\nأوقف أي VPN أو بروكسي ثم افحص مرة أخرى، أو جرّب شبكة أخرى.",
   fix_network:
     "تأكد أنك متصل بالإنترنت.\nأوقف VPN أو مانع الإعلانات أو الجدار الناري الذي قد يحجب generativelanguage.googleapis.com.\nثم افحص مرة أخرى.",
-  fix_no_models: "هذا المفتاح لا يستطيع استخدام أي نموذج نصي من Gemini.\nأنشئ مفتاحًا جديدًا من Google AI Studio والصقه هنا.",
-  fix_unknown: "انتظر قليلًا ثم افحص مرة أخرى.\nإذا استمر الفشل، أنشئ مفتاحًا جديدًا من Google AI Studio والصقه هنا.",
+  fix_no_models:
+    "هذا المفتاح لا يستطيع استخدام أي نموذج نصي من Gemini.\nأنشئ مفتاحًا جديدًا من Google AI Studio والصقه هنا.",
+  fix_unknown:
+    "انتظر قليلًا ثم افحص مرة أخرى.\nإذا استمر الفشل، أنشئ مفتاحًا جديدًا من Google AI Studio والصقه هنا.",
   err_api_disabled: "خدمة Gemini API متوقفة في مشروع Google الخاص بهذا المفتاح.",
   err_location: "خدمة Gemini API غير متاحة من موقعك الحالي.",
   err_missing_key: "لم يتم إعداد Gemini بعد. أضف مفتاح Gemini API من الإعدادات للاتصال.",
-  err_invalid_key: "رفض Gemini مفتاح الـ API. تأكد من صحة المفتاح في الإعدادات ومن أنه يملك صلاحية الوصول إلى Gemini API.",
+  err_invalid_key:
+    "رفض Gemini مفتاح الـ API. تأكد من صحة المفتاح في الإعدادات ومن أنه يملك صلاحية الوصول إلى Gemini API.",
   err_billing: "أبلغ Gemini عن مشكلة في الفوترة. يُرجى مراجعة الفوترة في حساب Google AI الخاص بك.",
   err_quota: "تم بلوغ حد الاستخدام على جميع نماذج Gemini المتاحة. انتظر دقيقة ثم حاول مجددًا.",
   err_unavailable: "Gemini غير متاح مؤقتًا. حاول مرة أخرى بعد قليل.",
-  err_network: "الشرح بالذكاء الاصطناعي محتاج نت. باقي التطبيق شغال من غير نت، فملفاتك والسلايدات والملاحظات موجودة زي ما هي. جرّب تاني لما الاتصال يرجع.",
+  err_network:
+    "الشرح بالذكاء الاصطناعي محتاج نت. باقي التطبيق شغال من غير نت، فملفاتك والسلايدات والملاحظات موجودة زي ما هي. جرّب تاني لما الاتصال يرجع.",
   err_bad_request: "تعذّر على Gemini معالجة هذا الطلب.",
   err_safety: "رفض Gemini الإجابة عن هذا الطلب.",
   err_no_models: "لا يتوفر نموذج Gemini مناسب لهذا المفتاح.",
   err_storage: "تعذّر الحفظ في مكتبتك. حاول مرة أخرى.",
-  err_unsupported: "نوع الملف غير مدعوم. استخدم PDF أو DOC/DOCX أو PPT/PPTX أو XLSX/XLS/CSV أو TXT/MD أو PNG/JPG/WEBP.",
-  err_legacy_office: "صيغ ‎.doc و‎.ppt القديمة غير مدعومة. احفظ الملف بصيغة ‎.docx أو ‎.pptx ثم ارفعه مجددًا.",
+  err_unsupported:
+    "نوع الملف غير مدعوم. استخدم PDF أو DOC/DOCX أو PPT/PPTX أو XLSX/XLS/CSV أو TXT/MD أو PNG/JPG/WEBP.",
+  err_legacy_office:
+    "صيغ ‎.doc و‎.ppt القديمة غير مدعومة. احفظ الملف بصيغة ‎.docx أو ‎.pptx ثم ارفعه مجددًا.",
   err_too_large: "حجم هذا الملف أكبر من 50 ميغابايت.",
-  err_empty: "مفيش نص مقروء في الملف ده. لو ملف .doc أو .ppt قديم، افتحه في أوفيس واحفظه تاني وارفعه.",
+  err_empty:
+    "مفيش نص مقروء في الملف ده. لو ملف .doc أو .ppt قديم، افتحه في أوفيس واحفظه تاني وارفعه.",
   err_read: "تعذّرت قراءة هذا الملف. قد يكون تالفًا أو محميًا بكلمة مرور.",
   err_parse: "تعذّرت قراءة إجابة Gemini. حاول مرة أخرى.",
   err_unknown: "حدث خطأ ما. حاول مرة أخرى.",
@@ -1047,7 +1102,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   genFlashcards: "إنشاء بطاقات تعليمية",
   generatingFlashcards: "جارٍ إنشاء البطاقات من ملفك…",
   flashMade: "{n} بطاقة جاهزة",
-  noDecks: "لا توجد مجموعات بطاقات بعد. اختر ملفًا بالأعلى، أو افتح قائمة أي ملف في المكتبة واضغط «إنشاء بطاقات تعليمية».",
+  noDecks:
+    "لا توجد مجموعات بطاقات بعد. اختر ملفًا بالأعلى، أو افتح قائمة أي ملف في المكتبة واضغط «إنشاء بطاقات تعليمية».",
   flashFromFile: "أنشئ مجموعة من ملف",
   cardsCount: "بطاقة",
   dueToday: "مستحقة اليوم",
@@ -1068,7 +1124,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   cardsLeft: "متبقٍ {n}",
   backToDecks: "كل المجموعات",
   deckNotFound: "لم يُعثر على المجموعة",
-  scheduleNote: "«راجعها مجددًا» تعيد البطاقة بعد دقائق. «عرفتها» تؤجلها يومًا، ثم 3 أيام، ثم 7 أيام.",
+  scheduleNote:
+    "«راجعها مجددًا» تعيد البطاقة بعد دقائق. «عرفتها» تؤجلها يومًا، ثم 3 أيام، ثم 7 أيام.",
   progressDue: "بطاقات مستحقة اليوم",
   latestExam: "آخر امتحان",
   noExamYet: "لا امتحانات بعد",
@@ -1147,7 +1204,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   partL: "جزء",
   installApp: "تثبيت التطبيق",
   installTitle: "الدكتور على جهازك",
-  installAndroid: "افتح الموقع في Chrome، ثم اختر تثبيت التطبيق أو الإضافة إلى الشاشة الرئيسية من قائمة المتصفح.",
+  installAndroid:
+    "افتح الموقع في Chrome، ثم اختر تثبيت التطبيق أو الإضافة إلى الشاشة الرئيسية من قائمة المتصفح.",
   installIos: "افتح الموقع في Safari، واضغط مشاركة ثم إضافة إلى الشاشة الرئيسية وفتح كتطبيق ويب.",
   installStandalone: "التطبيق مثبت",
   flashFlip: "اقلب البطاقة",
@@ -1155,7 +1213,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   provisionalScore: "نتيجة مبدئية — بعض الإجابات تحتاج تصحيحًا",
   reviewAnswers: "مراجعة الإجابات",
   backupTitle: "نسخة احتياطية واستعادة",
-  backupSub: "ملف واحد فيه كل ملف رفعته بملفه الأصلي، وكل الملاحظات والمواد والإعدادات. ابعته لنفسك على واتساب أو الدرايف، وترجّعه على أي موبايل.",
+  backupSub:
+    "ملف واحد فيه كل ملف رفعته بملفه الأصلي، وكل الملاحظات والمواد والإعدادات. ابعته لنفسك على واتساب أو الدرايف، وترجّعه على أي موبايل.",
   backupNow: "نسخة احتياطية",
   backupBusy: "بحضّر النسخة…",
   backupShared: "النسخة جاهزة",
@@ -1182,7 +1241,8 @@ export const ar: Partial<Record<DictKey, string>> = {
   backupTooNew: "النسخة دي من إصدار أحدث من التطبيق",
   backupBroken: "النسخة دي ناقصها جزء من بياناتها",
   driveTitle: "نسخة على الدرايف",
-  driveSub: "كل واحد بيختار حساب جوجل بتاعه، والنسخة بتروح لفولدر اسمه The Doctor Backups جوه الدرايف ده. والتطبيق مش بيشوف غير الملفات اللي هو عملها.",
+  driveSub:
+    "كل واحد بيختار حساب جوجل بتاعه، والنسخة بتروح لفولدر اسمه The Doctor Backups جوه الدرايف ده. والتطبيق مش بيشوف غير الملفات اللي هو عملها.",
   driveConnect: "اربط الدرايف",
   driveConnected: "اتربط بالدرايف وأول نسخة اترفعت",
   driveDisconnected: "الربط اتفصل",
