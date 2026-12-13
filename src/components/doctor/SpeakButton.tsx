@@ -1,7 +1,21 @@
-import { Gauge, Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
+import { Download, Gauge, Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
-import { pauseTts, RATES, resumeTts, setRate, speakTts, speechId, stopTts, TtsError, ttsStore, unlockAudio } from "@/lib/tts";
+import {
+  audioFileName,
+  downloadSpeech,
+  pauseTts,
+  RATES,
+  resumeTts,
+  setRate,
+  speakTts,
+  speechId,
+  stopTts,
+  TtsError,
+  ttsStore,
+  unlockAudio,
+} from "@/lib/tts";
 import { VoiceFailureDialog } from "./VoiceFailure";
 
 /**
@@ -13,6 +27,7 @@ export function SpeakButton({ text }: { text: string }) {
   const { t } = useI18n();
   const st = useSyncExternalStore(ttsStore.subscribe, ttsStore.get, () => null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const id = useMemo(() => speechId(text), [text]);
 
   const mine = !!st && st.id === id;
@@ -35,8 +50,27 @@ export function SpeakButton({ text }: { text: string }) {
     else start();
   };
 
-  const label = busy ? t("ttsPreparing") : speaking ? t("pauseReading") : paused ? t("resumeReading") : t("listen");
+  const label = busy
+    ? t("ttsPreparing")
+    : speaking
+      ? t("pauseReading")
+      : paused
+        ? t("resumeReading")
+        : t("listen");
   const Icon = busy ? Loader2 : speaking ? Pause : paused ? Play : Volume2;
+
+  const download = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await downloadSpeech(text, audioFileName(t("listen")));
+      toast.success(t("ttsDownloadDone"));
+    } catch (e) {
+      setFailure(e instanceof TtsError ? e.kind : "unknown");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <>
@@ -47,7 +81,9 @@ export function SpeakButton({ text }: { text: string }) {
           aria-label={label}
           title={label}
           className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold transition-colors ${
-            speaking || paused ? "bg-gradient-gold text-gold-foreground" : "text-primary hover:bg-secondary"
+            speaking || paused
+              ? "bg-gradient-gold text-gold-foreground"
+              : "text-primary hover:bg-secondary"
           }`}
         >
           <Icon className={`size-3.5 ${busy ? "animate-spin" : ""}`} />
@@ -66,7 +102,23 @@ export function SpeakButton({ text }: { text: string }) {
             </button>
             <button
               type="button"
-              onClick={() => setRate(RATES[(RATES.indexOf(rate as (typeof RATES)[number]) + 1) % RATES.length]!)}
+              onClick={() => void download()}
+              disabled={saving}
+              aria-label={t("ttsDownload")}
+              title={t("ttsDownload")}
+              className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-secondary"
+            >
+              {saving ? (
+                <Loader2 className="size-3 animate-spin" />
+              ) : (
+                <Download className="size-3" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setRate(RATES[(RATES.indexOf(rate as (typeof RATES)[number]) + 1) % RATES.length]!)
+              }
               aria-label={t("speedLabel")}
               title={t("speedLabel")}
               className="inline-flex items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[0.7rem] font-bold text-secondary-foreground"
