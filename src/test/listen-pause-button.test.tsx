@@ -46,6 +46,17 @@ function button(label: string) {
   return document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
 }
 
+async function tapText(label: string) {
+  const el = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
+    (b) => (b.textContent ?? "").trim() === label,
+  );
+  expect(el, `no chip labelled ${label}`).toBeTruthy();
+  await act(async () => {
+    el!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flush();
+  });
+}
+
 async function tap(label: string) {
   const el = button(label);
   expect(el, `no button labelled ${label}`).toBeTruthy();
@@ -64,7 +75,10 @@ describe("the listen card pauses instead of starting over", () => {
     resumeMock.mockReset();
     stopMock.mockReset();
     speakMock.mockImplementation(
-      (_text: string, handlers: { onStart?: () => void; onProgress?: (at: number, of: number) => void }) => {
+      (
+        _text: string,
+        handlers: { onStart?: () => void; onProgress?: (at: number, of: number) => void },
+      ) => {
         handlers.onStart?.();
         handlers.onProgress?.(1, 4);
         return new Promise(() => undefined);
@@ -88,6 +102,9 @@ describe("the listen card pauses instead of starting over", () => {
       );
     });
 
+    // The card opens on the phone's own voice; the Gemini voice is the second choice in it.
+    await tapText(en.listenModeGemini);
+    stopMock.mockReset();
     await tap(en.listenPlay);
     expect(speakMock).toHaveBeenCalledTimes(1);
     expect(button(en.listenPause)).toBeTruthy();
