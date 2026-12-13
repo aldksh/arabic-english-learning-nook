@@ -4,10 +4,10 @@ import { detectKind, ExtractError, extractFile, MAX_BYTES } from "@/lib/extract"
 import { autoGrade, score } from "@/lib/grading";
 
 describe("file rules", () => {
-  it("limits uploads to 20 MB", () => {
-    expect(MAX_BYTES).toBe(20 * 1024 * 1024);
+  it("limits uploads to 50 MB", () => {
+    expect(MAX_BYTES).toBe(50 * 1024 * 1024);
   });
-  it("rejects files over 20 MB", async () => {
+  it("rejects files over 50 MB", async () => {
     const big = new File([new Uint8Array(MAX_BYTES + 1)], "big.txt", { type: "text/plain" });
     await expect(extractFile(big)).rejects.toMatchObject({ kind: "too_large" });
   });
@@ -30,7 +30,9 @@ describe("quiz grading", () => {
     expect(autoGrade({ type: "blank", question: "_____", answer: "Atria" }, " atria. ")).toBe(true);
   });
   it("asks the student to self-mark short answers that differ", () => {
-    expect(autoGrade({ type: "short", question: "?", answer: "Relaxation" }, "the heart relaxes")).toBeNull();
+    expect(
+      autoGrade({ type: "short", question: "?", answer: "Relaxation" }, "the heart relaxes"),
+    ).toBeNull();
   });
   it("scores right answers over total", () => {
     expect(score([true, false, true, undefined], 4).ratio).toBe(0.5);
