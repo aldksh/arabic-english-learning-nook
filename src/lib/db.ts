@@ -27,9 +27,15 @@ interface DoctorDB extends DBSchema {
   mistakes: { key: string; value: Mistake };
   ask: { key: string; value: AskMessage };
   drafts: { key: string; value: ExamDraft };
-  tts: { key: string; value: { id: string; blob: Blob; at: number; bytes: number } };
+  tts: {
+    key: string;
+    value: { id: string; data: Uint8Array; type: string; at: number; size: number };
+  };
   lecture: { key: string; value: { id: string; sig: string; script: string; at: number } };
-  masks: { key: string; value: { id: string; docId: string; slide: number; boxes: unknown[]; at: number } };
+  masks: {
+    key: string;
+    value: { id: string; docId: string; slide: number; boxes: unknown[]; at: number };
+  };
   summary: { key: string; value: { id: string; docId: string; text: string; at: number } };
   recordings: { key: string; value: Recording };
 }
@@ -41,13 +47,13 @@ export function db() {
     dbPromise = openDB<DoctorDB>("the-doctor", 8, {
       upgrade(d, oldVersion) {
         if (oldVersion < 1) {
-        const docs = d.createObjectStore("docs", { keyPath: "id" });
-        docs.createIndex("updatedAt", "updatedAt");
-        d.createObjectStore("messages", { keyPath: "id" }).createIndex("docId", "docId");
-        d.createObjectStore("notes", { keyPath: "id" }).createIndex("docId", "docId");
-        d.createObjectStore("sets", { keyPath: "id" });
-        d.createObjectStore("similar", { keyPath: "id" });
-        d.createObjectStore("plans", { keyPath: "id" });
+          const docs = d.createObjectStore("docs", { keyPath: "id" });
+          docs.createIndex("updatedAt", "updatedAt");
+          d.createObjectStore("messages", { keyPath: "id" }).createIndex("docId", "docId");
+          d.createObjectStore("notes", { keyPath: "id" }).createIndex("docId", "docId");
+          d.createObjectStore("sets", { keyPath: "id" });
+          d.createObjectStore("similar", { keyPath: "id" });
+          d.createObjectStore("plans", { keyPath: "id" });
         }
         if (oldVersion < 2) {
           d.createObjectStore("decks", { keyPath: "id" });
@@ -105,20 +111,37 @@ export const repo = {
     const name = value.trim();
     if (!name) throw new Error("Empty name");
     const d = await db();
-    const tx = d.transaction(["docs", "ask", "decks", "sets", "plans", "similar", "exams", "drafts", "mistakes"], "readwrite");
+    const tx = d.transaction(
+      ["docs", "ask", "decks", "sets", "plans", "similar", "exams", "drafts", "mistakes"],
+      "readwrite",
+    );
     const doc = await tx.objectStore("docs").get(id);
-    if (!doc) { await tx.done; return; }
+    if (!doc) {
+      await tx.done;
+      return;
+    }
     const stem = (s: string) => s.replace(/\.[^.]+$/, "");
     const oldStem = stem(doc.name);
     const newStem = stem(name);
-    const title = (s: string) => s === doc.name ? name : s === oldStem ? newStem : s === `${oldStem} — ${en.navSimilar}` || s === `${oldStem} — ${ar.navSimilar}` ? newStem + s.slice(oldStem.length) : s;
+    const title = (s: string) =>
+      s === doc.name
+        ? name
+        : s === oldStem
+          ? newStem
+          : s === `${oldStem} — ${en.navSimilar}` || s === `${oldStem} — ${ar.navSimilar}`
+            ? newStem + s.slice(oldStem.length)
+            : s;
     await tx.objectStore("docs").put({ ...doc, name });
     for (const m of await tx.objectStore("ask").getAll()) {
-      if (m.sources?.some(s => s.docId === id))
-        await tx.objectStore("ask").put({ ...m, sources: m.sources.map(s => s.docId === id ? { ...s, docName: name } : s) });
+      if (m.sources?.some((s) => s.docId === id))
+        await tx.objectStore("ask").put({
+          ...m,
+          sources: m.sources.map((s) => (s.docId === id ? { ...s, docName: name } : s)),
+        });
     }
     for (const deck of await tx.objectStore("decks").getAll()) {
-      if (deck.docId === id) await tx.objectStore("decks").put({ ...deck, title: title(deck.title) });
+      if (deck.docId === id)
+        await tx.objectStore("decks").put({ ...deck, title: title(deck.title) });
     }
     const renamedSets = new Map<string, { old: string; name: string }>();
     for (const set of await tx.objectStore("sets").getAll()) {
@@ -133,25 +156,36 @@ export const repo = {
       for (const result of await tx.objectStore(store).getAll()) {
         const renamed = renamedSets.get(result.setId);
         if (renamed && result.title === renamed.old) {
-          if (store === "exams" && "score" in result) await tx.objectStore("exams").put({ ...result, title: renamed.name });
-          if (store === "drafts" && "startedAt" in result) await tx.objectStore("drafts").put({ ...result, title: renamed.name });
+          if (store === "exams" && "score" in result)
+            await tx.objectStore("exams").put({ ...result, title: renamed.name });
+          if (store === "drafts" && "startedAt" in result)
+            await tx.objectStore("drafts").put({ ...result, title: renamed.name });
         }
       }
     }
     for (const mistake of await tx.objectStore("mistakes").getAll()) {
       const renamed = renamedSets.get(mistake.setId);
-      if (renamed && mistake.setTitle === renamed.old) await tx.objectStore("mistakes").put({ ...mistake, setTitle: renamed.name });
+      if (renamed && mistake.setTitle === renamed.old)
+        await tx.objectStore("mistakes").put({ ...mistake, setTitle: renamed.name });
     }
     const docs = await tx.objectStore("docs").getAll();
-    const names = new Map(docs.map(item => [item.id, item.name]));
+    const names = new Map(docs.map((item) => [item.id, item.name]));
     for (const plan of await tx.objectStore("plans").getAll()) {
       if (!plan.docIds.includes(id)) continue;
-      const oldTitle = plan.docIds.map(key => stem(key === id ? doc.name : names.get(key) ?? "")).join(" · ");
-      if (plan.title === oldTitle) await tx.objectStore("plans").put({ ...plan, title: plan.docIds.map(key => stem(names.get(key) ?? "")).join(" · ") });
+      const oldTitle = plan.docIds
+        .map((key) => stem(key === id ? doc.name : (names.get(key) ?? "")))
+        .join(" · ");
+      if (plan.title === oldTitle)
+        await tx.objectStore("plans").put({
+          ...plan,
+          title: plan.docIds.map((key) => stem(names.get(key) ?? "")).join(" · "),
+        });
     }
     for (const similar of await tx.objectStore("similar").getAll()) {
       if (similar.docId === id && similar.title.startsWith(`${oldStem} — `))
-        await tx.objectStore("similar").put({ ...similar, title: newStem + similar.title.slice(oldStem.length) });
+        await tx
+          .objectStore("similar")
+          .put({ ...similar, title: newStem + similar.title.slice(oldStem.length) });
     }
     await tx.done;
   },
@@ -278,7 +312,8 @@ export const repo = {
     // keep only a short history
     const all = (await d.getAll("ask")).sort((a, b) => a.createdAt - b.createdAt);
     const tx = d.transaction("ask", "readwrite");
-    for (const old of all.slice(0, Math.max(0, all.length - ASK_HISTORY))) await tx.store.delete(old.id);
+    for (const old of all.slice(0, Math.max(0, all.length - ASK_HISTORY)))
+      await tx.store.delete(old.id);
     await tx.done;
   },
   async clearAsk() {
