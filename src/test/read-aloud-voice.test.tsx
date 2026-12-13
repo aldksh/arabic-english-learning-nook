@@ -33,7 +33,8 @@ async function tap(host: HTMLElement) {
   expect(button).toBeTruthy();
   await act(async () => {
     button!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 30));
+    // The voice is prepared a couple of awaits before it can report a problem.
+    await new Promise((r) => setTimeout(r, 300));
   });
 }
 
@@ -90,7 +91,9 @@ describe("read aloud uses the Gemini voice only", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: pcm } }] } }],
+        candidates: [
+          { content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: pcm } }] } },
+        ],
       }),
     }));
     vi.stubGlobal("fetch", fetchMock);
