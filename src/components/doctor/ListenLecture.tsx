@@ -14,6 +14,7 @@ import {
   deviceStop,
   deviceSupported,
   deviceVoices,
+  waitForVoices,
   type DeviceSentence,
 } from "@/lib/device-voice";
 import { GeminiError } from "@/lib/gemini";
@@ -60,7 +61,16 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
   const dev = useSyncExternalStore(deviceStore.subscribe, deviceStore.get, () => null);
   const geminiRate = gem?.rate ?? 1;
   const deviceRate = dev?.rate ?? 1;
-  const deviceVoice = deviceVoices();
+  const [deviceVoice, setDeviceVoice] = useState(() => deviceVoices());
+  useEffect(() => {
+    let live = true;
+    void waitForVoices(2000).then((v) => {
+      if (live) setDeviceVoice(v);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     alive.current = true;
@@ -153,7 +163,8 @@ export function ListenLecture({ doc }: { doc: StudyDoc }) {
       setDeviceProblem(t("listenDeviceNoText"));
       return;
     }
-    if (!deviceVoices().arabic) {
+    const voices = await waitForVoices();
+    if (!voices.arabic) {
       setDeviceProblem(t("voiceHintMissing"));
       return;
     }
