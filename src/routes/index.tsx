@@ -78,7 +78,7 @@ function Home() {
   ];
 
   return (
-    <main className="stars relative px-5 pb-32 pt-5 text-night-foreground">
+    <main className="stars relative px-5 pb-32 pt-5 text-night-foreground md:px-8 md:pb-10">
       <div className="flex items-center justify-between">
         <MenuButton className="grid size-11 place-items-center rounded-2xl bg-glass" />
         <button
@@ -93,16 +93,17 @@ function Home() {
       </div>
 
       <div className="-mt-4 flex flex-col items-center text-center">
-        <img src={logo} alt="" width={120} height={120} className="size-28 object-contain drop-shadow-[0_8px_20px_oklch(0.84_0.16_82/0.35)]" />
-        <h1 className="-mt-1 font-display text-4xl font-black text-gold-gradient">{t("appName")}</h1>
+        <img src={logo} alt="" width={120} height={120} className="size-28 object-contain drop-shadow-[0_8px_20px_oklch(0.84_0.16_82/0.35)] md:size-20" />
+        <h1 className="-mt-1 font-display text-4xl font-black text-gold-gradient md:text-3xl">{t("appName")}</h1>
         <p className="mt-1 text-sm font-bold text-night-muted">{t("slogan")}</p>
       </div>
 
-      <section className="relative mt-5 overflow-hidden rounded-[2rem] border border-night-foreground/10 bg-glass p-5">
+      <div className="md:mt-4 md:grid md:grid-cols-3 md:items-start md:gap-4">
+      <section className="relative mt-5 overflow-hidden rounded-[2rem] border border-night-foreground/10 bg-glass p-5 md:col-span-2 md:mt-0">
         <div className="pointer-events-none absolute -end-10 -top-10 size-48 rounded-full bg-primary-glow/40 blur-3xl" />
         <div className="relative grid grid-cols-1 items-end gap-2 min-[360px]:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0 flex-1 pb-2">
-            <h2 className="font-display text-[1.6rem] font-black leading-[1.15]">
+            <h2 className="font-display text-[1.6rem] font-black leading-[1.15] md:text-[1.4rem]">
               {t("heroLine1")}
               <br />
               {t("heroLine2")}
@@ -116,25 +117,25 @@ function Home() {
             alt=""
             width={160}
             height={160}
-            className="-mb-2 size-28 shrink-0 justify-self-end animate-float object-contain min-[360px]:size-32 drop-shadow-[0_12px_30px_oklch(0.6_0.25_290/0.6)]"
+            className="-mb-2 size-28 shrink-0 justify-self-end animate-float object-contain min-[360px]:size-32 md:size-24 drop-shadow-[0_12px_30px_oklch(0.6_0.25_290/0.6)]"
           />
         </div>
-        <Button asChild variant="hero" size="xl" className="relative mt-4 w-full">
+        <Button asChild variant="hero" size="xl" className="relative mt-4 w-full md:mt-3">
           <Link to="/library">
             <Sparkles /> {t("startStudying")}
           </Link>
         </Button>
       </section>
 
-      <div className="mt-5 grid grid-cols-4 gap-2.5">
+      <div className="mt-5 grid grid-cols-4 gap-2.5 md:col-span-1 md:mt-0 md:grid-cols-2 md:gap-2.5">
         {tiles.map(({ to, label, Icon, cls }, i) => (
           <Link
             key={to}
             to={to}
             style={{ animationDelay: `${i * 70}ms` }}
-            className={`flex animate-rise flex-col items-center gap-2 rounded-3xl p-3 pb-3.5 text-center shadow-lift transition-transform active:scale-95 ${cls}`}
+            className={`flex animate-rise flex-col items-center gap-2 rounded-3xl p-3 pb-3.5 text-center shadow-lift transition-transform active:scale-95 md:p-2.5 md:pb-3 ${cls}`}
           >
-            <span className="grid size-11 place-items-center rounded-2xl bg-night-foreground/20 text-night-foreground">
+            <span className="grid size-11 place-items-center rounded-2xl bg-night-foreground/20 text-night-foreground md:size-10">
               <Icon className="size-6" />
             </span>
             <span className="min-w-0 break-words text-xs font-normal leading-snug text-night-foreground">{label}</span>
@@ -142,7 +143,7 @@ function Home() {
         ))}
       </div>
 
-      <section className="mt-5 rounded-[2rem] border border-night-foreground/10 bg-glass p-4">
+      <section className="mt-5 rounded-[2rem] border border-night-foreground/10 bg-glass p-4 md:col-span-2 md:mt-0">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <h2 className="min-w-0 font-display text-lg font-normal">{t("yourProgress")}</h2>
           <Link to="/questions" className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-gold">
@@ -169,10 +170,11 @@ function Home() {
         </div>
       </section>
 
-      <section className="mt-4 grid gap-3 border-t border-night-foreground/15 pt-4">
+      <section className="mt-4 grid gap-3 border-t border-night-foreground/15 pt-4 md:col-span-1 md:mt-0 md:rounded-[2rem] md:border md:border-night-foreground/10 md:bg-glass md:p-4">
         <Link to="/flashcards" className="flex items-center justify-between gap-3 py-2 font-bold"><span>{t('progressDue')}</span><span className="text-gold">{due} <ChevronRight className="inline size-4 rtl:rotate-180" /></span></Link>
         {latest ? <Link to="/results/$examId" params={{ examId: latest.id }} className="flex items-center justify-between gap-3 py-2 font-bold"><span>{t('latestExam')}</span><span className="text-gold">{Math.round(latest.score * 100)}% <ChevronRight className="inline size-4 rtl:rotate-180" /></span></Link> : <p className="text-sm text-night-muted">{t('noExamYet')}</p>}
       </section>
+      </div>
     </main>
   );
 }
