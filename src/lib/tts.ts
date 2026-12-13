@@ -51,12 +51,23 @@ export type TtsErrorKind =
   | "unknown";
 
 export class TtsError extends Error {
+  /** For a quota answer: how long Gemini said to wait, in seconds. */
   constructor(
     public kind: TtsErrorKind,
     message?: string,
+    public retryAfter?: number,
   ) {
     super(message ?? kind);
   }
+}
+
+/** "Try again in about 3 minutes", for the quota message. */
+export function quotaWaitText(seconds: number | undefined, lang: "en" | "ar") {
+  if (!seconds || seconds <= 0 || !Number.isFinite(seconds)) return "";
+  const mins = Math.max(1, Math.ceil(seconds / 60));
+  if (lang === "ar")
+    return mins === 1 ? "جرّب تاني بعد دقيقة تقريباً." : `جرّب تاني بعد ${mins} دقيقة تقريباً.`;
+  return mins === 1 ? "Try again in about a minute." : `Try again in about ${mins} minutes.`;
 }
 
 /** Turns a markdown answer into something that reads well out loud. */
@@ -128,13 +139,32 @@ export function splitLanguages(text: string): SpeechPart[] {
   return out;
 }
 
-/** The pieces Gemini is asked to voice, each with the voice that should read it. */
-export function speechParts(text: string): SpeechPart[] {
-  const parts: SpeechPart[] = [];
-  for (const piece of splitLanguages(plainForSpeech(text))) {
-    for (const chunk of chunkForTts(piece.text)) parts.push({ text: chunk, lang: piece.lang });
-  }
-  return parts;
+/**
+ * One request's worth of speech: the runs in it, in the order they are spoken. The text is cut
+ * into the same chunks as before, so a lecture costs the same number of Gemini calls it always
+ * did; inside a chunk the Arabic and the English are two speakers of one request.
+ */
+export type SpeechChunk = { text: string; parts: SpeechPart[] };
+
+/** Which voice setup a chunk needs: Arabic only, English only, or both in one request. */
+export function chunkMode(chunk: SpeechChunk) {
+  const langs = new Set(chunk.parts.map((p) => p.lang));
+  if (langs.size === 1) return langs.has("en") ? "en" : "ar";
+  return "mix";
+}
+
+/** A whole lecture goes to Gemini in one request whenever it fits, so one listen is one call. */
+const MAX_ONE_REQUEST = 8000;
+/** Only a text too long for one request is cut, and then into the fewest pieces that fit. */
+const SPLIT_AT = 4000;
+
+const toChunk = (text: string): SpeechChunk => ({ text, parts: splitLanguages(text) });
+
+export function speechChunks(text: string): SpeechChunk[] {
+  const clean = plainForSpeech(text);
+  if (!clean) return [];
+  if (clean.length <= MAX_ONE_REQUEST) return [toChunk(clean)];
+  return chunkForTts(clean, SPLIT_AT, 2000).map(toChunk);
 }
 
 /** Splits the text into chunks Gemini can voice in one request, at sentence boundaries. */
@@ -267,8 +297,14 @@ async function failure(res: Response): Promise<TtsError> {
     /* no body */
   }
   const m = msg.toLowerCase();
-  if (res.status === 429 || m.includes("resource_exhausted") || m.includes("quota"))
-    return new TtsError("quota", msg);
+  if (res.status === 429 || m.includes("resource_exhausted") || m.includes("quota")) {
+    // The wait Gemini asked for: the header first, then the "retry in 27s" in its message.
+    const header = Number(res.headers?.get?.("retry-after") ?? NaN);
+    const said = Number(/retry in ([\d.]+)s/i.exec(msg)?.[1] ?? NaN);
+    const wait =
+      Number.isFinite(header) && header > 0 ? header : Number.isFinite(said) ? said : undefined;
+    return new TtsError("quota", msg, wait);
+  }
   if (m.includes("billing") || m.includes("free tier")) return new TtsError("billing", msg);
   if (m.includes("location is not supported")) return new TtsError("location", msg);
   if (
@@ -290,42 +326,100 @@ type TtsResponse = {
   promptFeedback?: { blockReason?: string };
 };
 
+/** How the two speakers are named inside a mixed request. */
+const SPEAKER_AR = "Doctor";
+const SPEAKER_EN = "Tutor";
+
 /**
- * The voice and language Gemini is asked for. Arabic is left on automatic, which is what
- * gives the Egyptian colloquial reading he knows; English asks for en-GB so the terms come
- * out with a British accent.
+ * The voice setup for one chunk. Arabic stays on Kore with no language field, which is what
+ * gives the Egyptian colloquial reading he knows. A chunk that also carries English terms is
+ * sent as two speakers in ONE request: Kore for the Arabic runs and the English voice with
+ * en-GB for the English runs, so the terms are pronounced the British way without spending a
+ * request per term.
  */
 export type SpeechConfig = {
-  voiceConfig: { prebuiltVoiceConfig: { voiceName: string } };
+  voiceConfig?: { prebuiltVoiceConfig: { voiceName: string } };
+  multiSpeakerVoiceConfig?: {
+    speakerVoiceConfigs: { speaker: string; voiceConfig: { voice: string } }[];
+  };
   languageCode?: string;
 };
 
-export function voiceConfigFor(lang: SpeechLang): SpeechConfig {
-  const voiceName = lang === "en" ? TTS_VOICE_EN : TTS_VOICE;
-  const voiceConfig = { prebuiltVoiceConfig: { voiceName } };
-  return lang === "en" ? { voiceConfig, languageCode: TTS_LANGUAGE_EN } : { voiceConfig };
+export function speechConfigFor(chunk: SpeechChunk): SpeechConfig {
+  const mode = chunkMode(chunk);
+  if (mode === "ar") return { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } };
+  if (mode === "en")
+    return {
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE_EN } },
+      languageCode: TTS_LANGUAGE_EN,
+    };
+  return {
+    multiSpeakerVoiceConfig: {
+      speakerVoiceConfigs: [
+        { speaker: SPEAKER_AR, voiceConfig: { voice: TTS_VOICE } },
+        { speaker: SPEAKER_EN, voiceConfig: { voice: TTS_VOICE_EN } },
+      ],
+    },
+    languageCode: TTS_LANGUAGE_EN,
+  };
 }
 
-async function synth(model: string, text: string, key: string, lang: SpeechLang): Promise<Audio> {
-  const post = (speechConfig: SpeechConfig) =>
+/** The parts of the request body: one per run when two voices are in play, one otherwise. */
+function requestParts(chunk: SpeechChunk) {
+  if (chunkMode(chunk) !== "mix") return [{ text: chunk.text }];
+  return chunk.parts.map((part) => ({
+    text: part.text,
+    speechMetadata: { speaker: part.lang === "en" ? SPEAKER_EN : SPEAKER_AR },
+  }));
+}
+
+/** Flipped off the first time a model refuses two speakers, so it costs one request, not one each. */
+let twoSpeakersWork = true;
+
+/** Back to the two-voice plan: a new key, or a new day, may take what the last one refused. */
+export function resetSpeechPlan() {
+  twoSpeakersWork = true;
+}
+
+/** One voice for the whole chunk: the English one when the chunk is English, otherwise Kore. */
+function singleVoiceConfig(chunk: SpeechChunk): SpeechConfig {
+  return chunkMode(chunk) === "en"
+    ? {
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE_EN } },
+        languageCode: TTS_LANGUAGE_EN,
+      }
+    : { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE } } };
+}
+
+async function synth(model: string, chunk: SpeechChunk, key: string): Promise<Audio> {
+  const mode = chunkMode(chunk);
+  const post = (speechConfig: SpeechConfig, parts: unknown[]) =>
     fetch(`${BASE}/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text }] }],
+        contents: [{ role: "user", parts }],
         generationConfig: { responseModalities: ["AUDIO"], speechConfig },
       }),
     });
 
   let res: Response;
   try {
-    res = await post(voiceConfigFor(lang));
-    // A model that does not know the language field still has the English voice.
-    if (!res.ok && lang === "en" && res.status === 400) {
-      const withoutLanguage: SpeechConfig = {
-        voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE_EN } },
-      };
-      res = await post(withoutLanguage);
+    if (mode === "mix" && twoSpeakersWork) {
+      res = await post(speechConfigFor(chunk), requestParts(chunk));
+      // A model that cannot take two speakers still gets the read, in one voice, and this is
+      // remembered so no later chunk pays for the same refusal.
+      if (!res.ok && res.status === 400) {
+        twoSpeakersWork = false;
+        res = await post(singleVoiceConfig(chunk), [{ text: chunk.text }]);
+      }
+    } else {
+      res = await post(singleVoiceConfig(chunk), [{ text: chunk.text }]);
+      if (!res.ok && res.status === 400 && mode === "en") {
+        res = await post({ voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICE_EN } } }, [
+          { text: chunk.text },
+        ]);
+      }
     }
   } catch (e) {
     throw new TtsError("offline", String(e));
@@ -343,11 +437,40 @@ async function synth(model: string, text: string, key: string, lang: SpeechLang)
   return { data: bytes, type: mime || "audio/wav" };
 }
 
+const chunkCacheId = (chunk: SpeechChunk) => `${chunkMode(chunk)}:${digest(chunk.text)}`;
+
+/** Problems that asking again cannot fix, so the run stops instead of burning quota. */
+const FATAL = new Set<TtsErrorKind>([
+  "no_key",
+  "offline",
+  "invalid_key",
+  "api_disabled",
+  "location",
+  "quota",
+]);
+
 /** Audio for one chunk: from the cache when we have it, otherwise generated and cached. */
-export async function ttsAudio(text: string, lang: SpeechLang = "ar"): Promise<Audio> {
-  const clean = text.trim();
-  if (!clean) throw new TtsError("bad_request");
-  const id = cacheId(clean, lang);
+export async function chunkAudio(chunk: SpeechChunk): Promise<Audio> {
+  try {
+    return await chunkAudioOnce(chunk);
+  } catch (e) {
+    const err = e instanceof TtsError ? e : new TtsError("unknown", String(e));
+    // Too long for one request: cut it in two and ask for each half instead of failing.
+    if (err.kind === "bad_request" && chunk.text.length > 1200) {
+      const halves = chunkForTts(chunk.text, Math.ceil(chunk.text.length / 2), 600);
+      if (halves.length > 1) {
+        const pieces: Audio[] = [];
+        for (const half of halves) pieces.push(await chunkAudioOnce(toChunk(half)));
+        return mergeAudio(pieces);
+      }
+    }
+    throw err;
+  }
+}
+
+async function chunkAudioOnce(chunk: SpeechChunk): Promise<Audio> {
+  if (!chunk.text.trim()) throw new TtsError("bad_request");
+  const id = chunkCacheId(chunk);
   const hit = await readCache(id);
   if (hit) return hit;
   if (typeof navigator !== "undefined" && !navigator.onLine) throw new TtsError("offline");
@@ -356,27 +479,22 @@ export async function ttsAudio(text: string, lang: SpeechLang = "ar"): Promise<A
   let last: TtsError | null = null;
   for (const model of TTS_MODELS) {
     try {
-      const audio = await synth(model, clean, key, lang);
+      const audio = await synth(model, chunk, key);
       await writeCache(id, audio);
       return audio;
     } catch (e) {
       const err = e instanceof TtsError ? e : new TtsError("unknown", String(e));
-      // A key-level problem will not fix itself on the next model.
-      if (
-        err.kind === "no_key" ||
-        err.kind === "offline" ||
-        err.kind === "invalid_key" ||
-        err.kind === "api_disabled" ||
-        err.kind === "location"
-      )
-        throw err;
+      // A key, connection or quota problem will not fix itself on the next model.
+      if (FATAL.has(err.kind)) throw err;
       last = err;
     }
   }
-  // English must never silence the lecture: if its voice cannot be made, the Arabic voice
-  // reads that piece rather than the whole walkthrough stopping.
-  if (lang === "en") return ttsAudio(clean, "ar");
   throw last ?? new TtsError("unknown");
+}
+
+/** Audio for one piece of text on its own, read by one voice. */
+export async function ttsAudio(text: string, lang: SpeechLang = "ar"): Promise<Audio> {
+  return chunkAudio({ text, parts: [{ text, lang }] });
 }
 
 /** The same piece as a blob, ready for the audio element. */
@@ -462,15 +580,6 @@ function setSession(title: string | null) {
     /* not supported on this browser */
   }
 }
-
-/** Problems that asking the same request again cannot fix. */
-const FATAL = new Set<TtsErrorKind>([
-  "no_key",
-  "offline",
-  "invalid_key",
-  "api_disabled",
-  "location",
-]);
 
 let player: HTMLAudioElement | null = null;
 let stopPlayback: (() => void) | null = null;
@@ -593,7 +702,7 @@ export type SpeakHandlers = {
 export async function speakTts(text: string, handlers: SpeakHandlers = {}): Promise<void> {
   stopTts();
   playbackStopped = false;
-  const parts = speechParts(text);
+  const parts = speechChunks(text);
   if (!parts.length) return;
   setState({ id: speechId(text), status: "loading", index: 0, total: parts.length });
   setSession(plainForSpeech(text).slice(0, 70));
@@ -605,7 +714,7 @@ export async function speakTts(text: string, handlers: SpeakHandlers = {}): Prom
   const inflight = new Map<number, Promise<void>>();
   const fetchAt = (i: number) => {
     if (i < 0 || i >= parts.length || ready[i] !== undefined || inflight.has(i)) return;
-    const job = ttsAudio(parts[i]!.text, parts[i]!.lang)
+    const job = chunkAudio(parts[i]!)
       .then((b) => {
         ready[i] = b;
       })
@@ -632,7 +741,7 @@ export async function speakTts(text: string, handlers: SpeakHandlers = {}): Prom
     // A key or connection problem will not fix itself by asking again.
     const broke = failed[i];
     if (!blob && broke && FATAL.has(broke.kind)) throw broke;
-    if (!blob) blob = await ttsAudio(parts[i]!.text, parts[i]!.lang);
+    if (!blob) blob = await chunkAudio(parts[i]!);
     const position = i;
     // A pause that landed between two chunks holds the next one back instead of skipping it.
     if (!(await waitWhilePaused())) return;
@@ -704,7 +813,8 @@ function wavFromFloat(samples: Float32Array, rate: number) {
  * Joins the pieces into one file. WAV pieces are stitched byte for byte, which keeps the file
  * small and needs no decoding; anything else is decoded and written again as WAV.
  */
-export async function mergeWav(pieces: Audio[]): Promise<Blob> {
+export async function mergeAudio(pieces: Audio[]): Promise<Audio> {
+  if (pieces.length === 1) return pieces[0]!;
   const infos: WavInfo[] = [];
   for (const piece of pieces) {
     const info = readWav(piece.data);
@@ -741,10 +851,16 @@ export async function mergeWav(pieces: Audio[]): Promise<Blob> {
     out.set(info.data, at);
     at += info.data.length;
   }
-  return new Blob([out as unknown as BlobPart], { type: "audio/wav" });
+  return { data: out, type: "audio/wav" };
 }
 
-async function mergeDecoded(pieces: Audio[]): Promise<Blob> {
+/** The joined pieces as one blob, ready for a download link. */
+export async function mergeWav(pieces: Audio[]): Promise<Blob> {
+  const audio = await mergeAudio(pieces);
+  return new Blob([audio.data as unknown as BlobPart], { type: audio.type });
+}
+
+async function mergeDecoded(pieces: Audio[]): Promise<Audio> {
   const Ctor =
     typeof window === "undefined"
       ? null
@@ -768,9 +884,7 @@ async function mergeDecoded(pieces: Audio[]): Promise<Blob> {
       samples.set(channel, at);
       at += channel.length;
     }
-    return new Blob([wavFromFloat(samples, first.sampleRate) as unknown as BlobPart], {
-      type: "audio/wav",
-    });
+    return { data: wavFromFloat(samples, first.sampleRate), type: "audio/wav" };
   } finally {
     void ctx.close?.();
   }
@@ -810,15 +924,19 @@ export async function downloadSpeech(
   name: string,
   onProgress?: DownloadProgress,
 ): Promise<void> {
-  const parts = speechParts(text);
+  const parts = speechChunks(text);
   if (!parts.length) throw new TtsError("bad_request");
   onProgress?.(0, parts.length);
+  // A lecture that fits one request is one file, straight from that one answer. Anything already
+  // heard comes from the cache, so a second download asks for nothing. If a piece cannot be made
+  // the download stops before saving, so a half-made file is never left behind.
   const pieces: Audio[] = [];
   for (let i = 0; i < parts.length; i++) {
-    pieces.push(await ttsAudio(parts[i]!.text, parts[i]!.lang));
+    pieces.push(await chunkAudio(parts[i]!));
     onProgress?.(i + 1, parts.length);
   }
-  saveBlob(await mergeWav(pieces), name);
+  const audio = await mergeAudio(pieces);
+  saveBlob(new Blob([audio.data as unknown as BlobPart], { type: audio.type }), name);
 }
 
 /** Which sentence to show for a voice failure, in the student's language. */
