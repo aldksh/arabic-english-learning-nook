@@ -34,12 +34,12 @@ class FakeAudio {
   }
 }
 
-const { chunkForTts, pauseTts, plainForSpeech, resumeTts, speakTts, stopTts } = await import("@/lib/tts");
+const { pauseTts, resumeTts, speakTts, speechChunks, stopTts } = await import("@/lib/tts");
 
-/** The lecture walkthrough the voice reads, long enough to be cut into several chunks. */
+/** The lecture walkthrough the voice reads, long enough to need more than one request. */
 const sentence = "في السلايد رقم واحد بنشوف الغشاء الخلوي ووظيفته في نقل المواد جوه الخلية. ";
-const script = sentence.repeat(20);
-const chunks = chunkForTts(plainForSpeech(script));
+const script = sentence.repeat(140);
+const chunks = speechChunks(script);
 
 const flush = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 const audio = () => FakeAudio.all[FakeAudio.all.length - 1]!;
@@ -69,7 +69,9 @@ beforeEach(() => {
     vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: pcm } }] } }],
+        candidates: [
+          { content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: pcm } }] } },
+        ],
       }),
     })),
   );
