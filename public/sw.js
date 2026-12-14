@@ -101,7 +101,10 @@ self.addEventListener("fetch", (event) => {
           // Straight past the HTTP cache: GitHub Pages caches HTML for minutes, and a
           // stale shell is exactly what makes a new deploy invisible.
           const fresh = await fetch(request, { cache: "no-store" });
-          if (fresh.ok && sameOrigin) {
+          // Only the app shell may become the saved offline copy. A plain page served
+          // beside the app (a standalone exam page, say) must not replace it.
+          const isShell = !/\.html$/i.test(url.pathname) || /(^|\/)index\.html$/i.test(url.pathname);
+          if (fresh.ok && sameOrigin && isShell) {
             const cache = await caches.open(CACHE);
             const copy = fresh.clone();
             await cache.put(SCOPE, fresh.clone());
